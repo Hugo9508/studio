@@ -103,11 +103,16 @@ const LogStatusBadge = ({ status }: { status: string }) => {
 
 export default function IntegracoesPage() {
   const [isEvolutionDialogOpen, setEvolutionDialogOpen] = useState(false);
-  const isEvolutionConnected = true; // Mock state
+  const [isEvolutionConnected, setEvolutionConnected] = useState(true);
 
   return (
     <>
-      <EvolutionApiDialog isOpen={isEvolutionDialogOpen} onOpenChange={setEvolutionDialogOpen} />
+      <EvolutionApiDialog 
+        isOpen={isEvolutionDialogOpen} 
+        onOpenChange={setEvolutionDialogOpen} 
+        isConnected={isEvolutionConnected}
+        setConnected={setEvolutionConnected}
+      />
       <div className="flex flex-col gap-8">
         <h1 className="text-3xl font-bold font-headline tracking-tight">
           Minhas Integrações
@@ -136,7 +141,7 @@ export default function IntegracoesPage() {
                 </CardHeader>
                 <CardContent>
                     <p className="text-sm text-muted-foreground">
-                        Instância: <span className="font-semibold text-foreground">Maya (Ativa)</span>
+                        Instância: <span className="font-semibold text-foreground">Maya</span>
                     </p>
                 </CardContent>
                 <CardFooter>
