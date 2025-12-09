@@ -2,17 +2,16 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CheckCircle2, AlertTriangle, XCircle, ArrowRight, Save } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, ArrowRight, Save, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const integrations = [
+const otherIntegrations = [
   { name: "Marketplace X", status: "Ativo", description: "Sincronizando pedidos e estoque." },
   { name: "Conta Azul Contabilidade", status: "Ativo", description: "Enviando notas fiscais e financeiro." },
-  { name: "Evolution API", status: "Pendente", description: "Aguardando configuração da instância." },
   { name: "Correios", status: "Ativo", description: "Cálculo de frete e rastreamento." },
   { name: "Banco Inter", status: "Falha Crítica", description: "Não foi possível conciliar extrato." },
 ];
@@ -29,14 +28,12 @@ const StatusIcon = ({ status }: { status: string }) => {
   switch (status) {
     case "Ativo":
       return <CheckCircle2 className="h-5 w-5 text-green-500" />;
-    case "Atraso na Sincronização":
-      return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
     case "Falha Crítica":
       return <XCircle className="h-5 w-5 text-red-500" />;
     case "Pendente":
         return <AlertTriangle className="h-5 w-5 text-gray-500" />;
     default:
-      return null;
+        return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
   }
 };
 
@@ -53,8 +50,44 @@ export default function IntegracoesPage() {
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-3xl font-bold font-headline tracking-tight">Minhas Integrações</h1>
-      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {integrations.map((integration) => (
+      
+      <section className="grid gap-6">
+        <Card className="border-primary/50 border-2">
+            <CardHeader>
+                <div className="flex items-start justify-between">
+                    <CardTitle>Evolution API</CardTitle>
+                    <div className="flex items-center gap-2 text-green-600 font-semibold">
+                        <CheckCircle2 className="h-5 w-5" />
+                        <span>Conectado</span>
+                    </div>
+                </div>
+                <CardDescription>Gerencie suas automações de WhatsApp para campanhas, notificações e atendimento.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="instanceName">Nome da Instância</Label>
+                    <Input id="instanceName" defaultValue="Maya" placeholder="Ex: MinhaInstancia" />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="instanceId">ID da Instância</Label>
+                    <Input id="instanceId" defaultValue="094CCD8D5FE7-47E6-9870-76BC9CA76EEE" placeholder="ID fornecido pela API" />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="phoneNumber">Número de Telefone</Label>
+                    <Input id="phoneNumber" defaultValue="554797521802" placeholder="Ex: 5511999998888" />
+                </div>
+            </CardContent>
+            <CardFooter className="justify-end">
+                 <Button>
+                    <Save className="mr-2 h-4 w-4" />
+                    Salvar Configuração
+                </Button>
+            </CardFooter>
+        </Card>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
+        {otherIntegrations.map((integration) => (
           <Card key={integration.name}>
             <CardHeader>
               <div className="flex items-start justify-between">
@@ -66,38 +99,16 @@ export default function IntegracoesPage() {
             <CardContent>
               <p className="text-sm text-muted-foreground">{integration.description}</p>
             </CardContent>
+             <CardFooter>
+              <Button variant="outline" size="sm" className="ml-auto">
+                <Settings className="mr-2 h-4 w-4" />
+                Configurar
+              </Button>
+            </CardFooter>
           </Card>
         ))}
       </section>
 
-      <section>
-        <Card>
-            <CardHeader>
-                <CardTitle>Configurar API Evolution</CardTitle>
-                <CardDescription>Insira os dados da sua instância para ativar a integração com campanhas, clientes e automações.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                <div className="space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="instanceName">Nome da Instância</Label>
-                        <Input id="instanceName" defaultValue="Maya" placeholder="Ex: MinhaInstancia" />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="instanceId">ID da Instância</Label>
-                        <Input id="instanceId" defaultValue="094CCD8D5FE7-47E6-9870-76BC9CA76EEE" placeholder="ID fornecido pela API" />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="phoneNumber">Número de Telefone</Label>
-                        <Input id="phoneNumber" defaultValue="554797521802" placeholder="Ex: 5511999998888" />
-                    </div>
-                </div>
-                 <Button>
-                    <Save className="mr-2 h-4 w-4" />
-                    Salvar Configuração
-                </Button>
-            </CardContent>
-        </Card>
-      </section>
 
       <section>
         <Card>
