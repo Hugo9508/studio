@@ -34,6 +34,7 @@ export function AddCustomerDialog({ isOpen, onOpenChange, onAddCustomer }: AddCu
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [document, setDocument] = useState('');
+  const [phone, setPhone] = useState('');
   const [relationshipStatus, setRelationshipStatus] = useState<RelationshipStatus>('Novo Lead');
   const [initialNote, setInitialNote] = useState('');
 
@@ -41,13 +42,14 @@ export function AddCustomerDialog({ isOpen, onOpenChange, onAddCustomer }: AddCu
     setName('');
     setEmail('');
     setDocument('');
+    setPhone('');
     setRelationshipStatus('Novo Lead');
     setInitialNote('');
   }
 
   const handleSubmit = () => {
-    if (name && email && document) {
-      onAddCustomer({ name, email, document, relationshipStatus, initialNote });
+    if (name && email && document && phone) {
+      onAddCustomer({ name, email, document, phone, relationshipStatus, initialNote });
       onOpenChange(false);
       handleReset();
     } else {
@@ -83,6 +85,12 @@ export function AddCustomerDialog({ isOpen, onOpenChange, onAddCustomer }: AddCu
               Email*
             </Label>
             <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="col-span-3" placeholder="contato@cliente.com"/>
+          </div>
+           <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="phone" className="text-right">
+              Telefone*
+            </Label>
+            <Input id="phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="col-span-3" placeholder="5547999998888"/>
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="document" className="text-right">
@@ -127,3 +135,5 @@ export function AddCustomerDialog({ isOpen, onOpenChange, onAddCustomer }: AddCu
     </Dialog>
   );
 }
+
+    
