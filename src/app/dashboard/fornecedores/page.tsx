@@ -1,28 +1,241 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { PlusCircle } from "lucide-react";
+'use client';
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  FileUp,
+  MoreHorizontal,
+  Search,
+  PlusCircle,
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { AddSupplierDialog } from '@/components/dashboard/fornecedores/add-supplier-dialog';
+import { Supplier360Modal } from '@/components/dashboard/fornecedores/supplier-360-modal';
+
+// --- DATA STRUCTURES & MOCK DATA ---
+
+type PaymentStatus = 'Em dia' | 'Atrasado' | 'Negociando';
+
+export interface Supplier {
+  id: string;
+  name: string;
+  document: string; // CNPJ/CPF
+  totalPaidLast12Months: number;
+  avgPaymentTerm: number; // in days
+  paymentStatus: PaymentStatus;
+  defaultPaymentCondition?: string;
+  bankAccount?: string;
+}
+
+const initialSuppliers: Supplier[] = [
+  {
+    id: 'FORN-001',
+    name: 'Componentes Eletrônicos S.A.',
+    document: '12.345.678/0001-90',
+    totalPaidLast12Months: 150000.0,
+    avgPaymentTerm: 45,
+    paymentStatus: 'Em dia',
+    defaultPaymentCondition: '30/60/90 dias',
+    bankAccount: '1234-5 / 67890-1'
+  },
+  {
+    id: 'FORN-002',
+    name: 'Embalagens Criativas Ltda.',
+    document: '23.456.789/0001-01',
+    totalPaidLast12Months: 35000.75,
+    avgPaymentTerm: 28,
+    paymentStatus: 'Atrasado',
+    defaultPaymentCondition: '28 dias líquidos',
+  },
+  {
+    id: 'FORN-003',
+    name: 'Transportadora Rápida Express',
+    document: '34.567.890/0001-12',
+    totalPaidLast12Months: 78000.0,
+    avgPaymentTerm: 21,
+    paymentStatus: 'Em dia',
+  },
+  {
+    id: 'FORN-004',
+    name: 'Marketing Digital Pro',
+    document: '45.678.901/0001-23',
+    totalPaidLast12Months: 60000.0,
+    avgPaymentTerm: 15,
+    paymentStatus: 'Negociando',
+    defaultPaymentCondition: '15 dias',
+  },
+];
+
+
+// --- HELPER FUNCTIONS & COMPONENTS ---
+
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(value);
+
+const PaymentStatusBadge = ({ status }: { status: PaymentStatus }) => {
+  const variants: Record<PaymentStatus, string> = {
+    'Em dia': 'bg-green-100 text-green-800 border-green-200',
+    Atrasado: 'bg-red-100 text-red-800 border-red-200',
+    Negociando: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  };
+  return <Badge className={variants[status]}>{status}</Badge>;
+};
+
+// --- MAIN PAGE COMPONENT ---
 
 export default function FornecedoresPage() {
+  const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isAddSupplierOpen, setAddSupplierOpen] = useState(false);
+  const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
+
+  const filteredSuppliers = suppliers.filter(
+    (s) =>
+      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      s.document.includes(searchTerm)
+  );
+  
+  const handleViewDetails = (supplier: Supplier) => {
+    setSelectedSupplier(supplier);
+  };
+
+  const handleAddSupplier = (newSupplierData: Omit<Supplier, 'id' | 'totalPaidLast12Months' | 'avgPaymentTerm' | 'paymentStatus'>) => {
+    const newSupplier: Supplier = {
+      id: `FORN-${String(suppliers.length + 1).padStart(3, '0')}`,
+      ...newSupplierData,
+      totalPaidLast12Months: 0,
+      avgPaymentTerm: 0,
+      paymentStatus: 'Em dia',
+    };
+    setSuppliers(current => [newSupplier, ...current]);
+  };
+
   return (
-    <div className="flex flex-col gap-8">
-       <header className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold font-headline tracking-tight">
-          Fornecedores
-        </h1>
-        <Button>
-            <PlusCircle className="mr-2" />
-            Novo Fornecedor
-        </Button>
-      </header>
-      <Card>
-        <CardHeader>
-          <CardTitle>Módulo de Fornecedores</CardTitle>
-          <CardDescription>Gerencie seus parceiros e fornecedores de produtos e serviços.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p>Esta página será dedicada ao seu cadastro de fornecedores. Em breve, você poderá adicionar, editar e consultar informações sobre seus fornecedores, facilitando a gestão de compras e relacionamento.</p>
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      <Supplier360Modal
+        supplier={selectedSupplier}
+        isOpen={!!selectedSupplier}
+        onOpenChange={(isOpen) => !isOpen && setSelectedSupplier(null)}
+      />
+      <AddSupplierDialog
+        isOpen={isAddSupplierOpen}
+        onOpenChange={setAddSupplierOpen}
+        onAddSupplier={handleAddSupplier}
+      />
+      <div className="flex flex-col gap-8">
+        <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <h1 className="text-3xl font-bold font-headline tracking-tight">
+            Fornecedores
+          </h1>
+          <div className="flex items-center gap-2">
+            <Button variant="outline">
+              <FileUp className="mr-2" />
+              Importar NF-e XML
+            </Button>
+            <Button onClick={() => setAddSupplierOpen(true)}>
+              <PlusCircle className="mr-2" />
+              Novo Fornecedor
+            </Button>
+          </div>
+        </header>
+
+        <Card>
+            <CardHeader>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="relative w-full sm:max-w-xs">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                        placeholder="Buscar por nome ou CNPJ/CPF..."
+                        className="pl-10"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                </div>
+            </CardHeader>
+            <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Fornecedor</TableHead>
+                  <TableHead>Status Pagamento</TableHead>
+                  <TableHead className="text-right">Prazo Médio Pagto.</TableHead>
+                  <TableHead className="text-right">Total Pago (12m)</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Ações</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredSuppliers.map((supplier) => (
+                  <TableRow key={supplier.id} onClick={() => handleViewDetails(supplier)} className="cursor-pointer">
+                    <TableCell>
+                      <div className="font-medium">{supplier.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {supplier.document}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <PaymentStatusBadge status={supplier.paymentStatus} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {supplier.avgPaymentTerm} dias
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {formatCurrency(supplier.totalPaidLast12Months)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => handleViewDetails(supplier)}>Ver Detalhes</DropdownMenuItem>
+                          <DropdownMenuItem>Editar</DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-red-500">
+                            Excluir Fornecedor
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            </CardContent>
+        </Card>
+      </div>
+    </>
   );
 }
