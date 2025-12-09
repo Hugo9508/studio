@@ -22,6 +22,9 @@ import {
   LogOut,
   ChevronRight,
   BotMessageSquare,
+  Megaphone,
+  Users,
+  Truck,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import Link from "next/link";
@@ -32,6 +35,9 @@ const navItems = [
   { href: "/dashboard/financeiro", icon: CircleDollarSign, label: "Financeiro" },
   { href: "/dashboard/fiscal", icon: FileText, label: "Fiscal" },
   { href: "/dashboard/estoque", icon: Warehouse, label: "Estoque" },
+  { href: "/dashboard/campanhas", icon: Megaphone, label: "Campanhas" },
+  { href: "/dashboard/clientes", icon: Users, label: "Clientes" },
+  { href: "/dashboard/fornecedores", icon: Truck, label: "Fornecedores" },
   { href: "/dashboard/integracoes", icon: Plug, label: "Integrações" },
   {
     href: "/dashboard/cash-flow",
@@ -60,12 +66,12 @@ export function AppSidebar() {
             <SidebarMenuItem key={item.href}>
               <Link href={item.href} legacyBehavior passHref>
                 <SidebarMenuButton
-                  isActive={pathname === item.href}
+                  isActive={pathname.startsWith(item.href) && (item.href !== '/dashboard' || pathname === '/dashboard')}
                   icon={<item.icon />}
                   tooltip={item.label}
                 >
                   {item.label}
-                  {open && pathname === item.href && (
+                  {open && pathname.startsWith(item.href) && (item.href !== '/dashboard' || pathname === '/dashboard') && (
                     <ChevronRight className="ml-auto h-4 w-4" />
                   )}
                 </SidebarMenuButton>

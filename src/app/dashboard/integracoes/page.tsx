@@ -1,13 +1,18 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CheckCircle2, AlertTriangle, XCircle, ArrowRight } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, ArrowRight, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const integrations = [
   { name: "Marketplace X", status: "Ativo", description: "Sincronizando pedidos e estoque." },
   { name: "Conta Azul Contabilidade", status: "Ativo", description: "Enviando notas fiscais e financeiro." },
-  { name: "n8n", status: "Atraso na Sincronização", description: "Workflow 'Notificar Cliente' com 5 min de atraso." },
+  { name: "Evolution API", status: "Pendente", description: "Aguardando configuração da instância." },
   { name: "Correios", status: "Ativo", description: "Cálculo de frete e rastreamento." },
   { name: "Banco Inter", status: "Falha Crítica", description: "Não foi possível conciliar extrato." },
 ];
@@ -28,6 +33,8 @@ const StatusIcon = ({ status }: { status: string }) => {
       return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
     case "Falha Crítica":
       return <XCircle className="h-5 w-5 text-red-500" />;
+    case "Pendente":
+        return <AlertTriangle className="h-5 w-5 text-gray-500" />;
     default:
       return null;
   }
@@ -61,6 +68,35 @@ export default function IntegracoesPage() {
             </CardContent>
           </Card>
         ))}
+      </section>
+
+      <section>
+        <Card>
+            <CardHeader>
+                <CardTitle>Configurar API Evolution</CardTitle>
+                <CardDescription>Configure os detalhes da sua instância para integração com campanhas e clientes.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <div className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="instanceName">Nome da Instância</Label>
+                        <Input id="instanceName" defaultValue="Maya" placeholder="Ex: MinhaInstancia" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="instanceId">ID da Instância</Label>
+                        <Input id="instanceId" defaultValue="094CCD8D5FE7-47E6-9870-76BC9CA76EEE" placeholder="ID fornecido pela API" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="phoneNumber">Número de Telefone</Label>
+                        <Input id="phoneNumber" defaultValue="554797521802" placeholder="Ex: 5511999998888" />
+                    </div>
+                </div>
+                 <Button>
+                    <Save className="mr-2 h-4 w-4" />
+                    Salvar Configuração
+                </Button>
+            </CardContent>
+        </Card>
       </section>
 
       <section>
