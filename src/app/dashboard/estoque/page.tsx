@@ -10,6 +10,8 @@ import {
   Archive,
   Pencil,
   Trash2,
+  PlusCircle,
+  MinusCircle,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -40,7 +42,7 @@ import {
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { cn } from '@/lib/utils';
 
-const mockProducts = [
+const initialProducts = [
   {
     id: 'PROD-001',
     name: 'Produto Exemplo A',
@@ -84,29 +86,50 @@ const formatCurrency = (value: number) =>
     currency: 'BRL',
   }).format(value);
 
-const StatusBadge = ({ status }: { status: string }) => {
+const StatusBadge = ({ status, quantity }: { status: string; quantity: number }) => {
+  let currentStatus = status;
+  if (quantity > 10) {
+    currentStatus = 'Em Estoque';
+  } else if (quantity > 0 && quantity <= 10) {
+    currentStatus = 'Baixo Estoque';
+  } else if (quantity === 0) {
+    currentStatus = 'Sem Estoque';
+  }
+
   const variants: { [key: string]: string } = {
     'Em Estoque': 'bg-green-100 text-green-800 border-green-200',
     'Baixo Estoque': 'bg-yellow-100 text-yellow-800 border-yellow-200',
     'Sem Estoque': 'bg-red-100 text-red-800 border-red-200',
     'N/A': 'bg-gray-100 text-gray-800 border-gray-200',
   };
-  return <Badge className={cn('text-xs', variants[status])}>{status}</Badge>;
+  return <Badge className={cn('text-xs', variants[currentStatus])}>{currentStatus}</Badge>;
 };
 
 export default function EstoquePage() {
+  const [products, setProducts] = useState(initialProducts);
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState('Todos');
 
-  const filteredProducts = mockProducts.filter(product => {
+  const handleQuantityChange = (productId: string, amount: number) => {
+    setProducts(currentProducts =>
+      currentProducts.map(p =>
+        p.id === productId
+          ? { ...p, quantity: Math.max(0, p.quantity + amount) }
+          : p
+      )
+    );
+  };
+
+  const filteredProducts = products.filter(product => {
+      const currentStatus = product.quantity > 10 ? 'Em Estoque' : product.quantity > 0 ? 'Baixo Estoque' : product.quantity === 0 ? 'Sem Estoque' : 'N/A';
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) || product.id.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesFilter = filter === 'Todos' || product.status === filter;
+      const matchesFilter = filter === 'Todos' || currentStatus === filter;
       return matchesSearch && matchesFilter;
   });
 
-  const totalValue = mockProducts.reduce((acc, p) => p.quantity > 0 ? acc + p.price * p.quantity : acc, 0);
-  const totalItems = mockProducts.reduce((acc, p) => p.quantity > 0 ? acc + p.quantity : acc, 0);
-  const lowStockItems = mockProducts.filter(p => p.quantity > 0 && p.quantity < 10).length;
+  const totalValue = products.reduce((acc, p) => p.quantity > 0 ? acc + p.price * p.quantity : acc, 0);
+  const totalItems = products.reduce((acc, p) => p.quantity > 0 ? acc + p.quantity : acc, 0);
+  const lowStockItems = products.filter(p => p.quantity > 0 && p.quantity <= 10).length;
 
   return (
     <div className="flex flex-col gap-8">
@@ -160,7 +183,7 @@ export default function EstoquePage() {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 overflow-x-auto pb-2">
                 <Button variant={filter === 'Todos' ? 'default' : 'outline'} size="sm" onClick={() => setFilter('Todos')}>Todos</Button>
                 <Button variant={filter === 'Em Estoque' ? 'default' : 'outline'} size="sm" onClick={() => setFilter('Em Estoque')}>Em Estoque</Button>
                 <Button variant={filter === 'Baixo Estoque' ? 'default' : 'outline'} size="sm" onClick={() => setFilter('Baixo Estoque')}>Baixo Estoque</Button>
@@ -174,7 +197,7 @@ export default function EstoquePage() {
                   <TableHead>SKU</TableHead>
                   <TableHead>Produto</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Quantidade</TableHead>
+                  <TableHead className="text-center">Quantidade</TableHead>
                   <TableHead className="text-right">Preço Unitário</TableHead>
                   <TableHead className="text-right">Valor em Estoque</TableHead>
                   <TableHead>
@@ -189,10 +212,20 @@ export default function EstoquePage() {
                       <TableCell className="font-medium">{product.id}</TableCell>
                       <TableCell>{product.name}</TableCell>
                       <TableCell>
-                        <StatusBadge status={product.status} />
+                        <StatusBadge status={product.status} quantity={product.quantity} />
                       </TableCell>
-                      <TableCell className="text-right">
-                        {product.quantity >= 0 ? product.quantity.toLocaleString('pt-BR') : 'N/A'}
+                      <TableCell className="text-center">
+                        {product.quantity >= 0 ? (
+                           <div className="flex items-center justify-center gap-2">
+                             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleQuantityChange(product.id, -1)} disabled={product.quantity === 0}>
+                               <MinusCircle className="h-4 w-4" />
+                             </Button>
+                             <span className="min-w-[3ch] text-center font-medium">{product.quantity.toLocaleString('pt-BR')}</span>
+                             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleQuantityChange(product.id, 1)}>
+                               <PlusCircle className="h-4 w-4" />
+                             </Button>
+                           </div>
+                         ) : 'N/A'}
                       </TableCell>
                       <TableCell className="text-right">
                         {formatCurrency(product.price)}
