@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import type { Dispatch, SetStateAction } from 'react';
+
+// --- TYPES FOR KANBAN ---
 
 export type PayableStatus = 'NF-e Recebida' | 'A Vencer' | 'Vencidas' | 'Pagamento Agendado';
-
 export interface Payable {
   id: string;
   supplierId: string;
@@ -15,7 +17,52 @@ export interface Payable {
   status: PayableStatus;
 }
 
-const kanbanColumns: PayableStatus[] = ['NF-e Recebida', 'A Vencer', 'Vencidas', 'Pagamento Agendado'];
+export type PurchaseOrderStatus = 'Orçamento Solicitado' | 'Ordem de Compra Emitida' | 'Em Trânsito' | 'Recebido (A Lançar NF-e)';
+export interface PurchaseOrder {
+    id: string;
+    supplierId: string;
+    supplierName: string;
+    expectedDate: string; // ISO date
+    status: PurchaseOrderStatus;
+}
+
+type KanbanItem = Payable | PurchaseOrder;
+type ItemStatus = PayableStatus | PurchaseOrderStatus;
+
+// --- CONFIGURATION FOR EACH KANBAN VIEW ---
+
+const kanbanConfigs = {
+    pagamentos: {
+        columns: ['NF-e Recebida', 'A Vencer', 'Vencidas', 'Pagamento Agendado'] as PayableStatus[],
+        renderCard: (item: Payable) => (
+            <>
+                <CardHeader className="p-3 pb-2">
+                    <CardTitle className="text-base">{item.supplierName}</CardTitle>
+                </CardHeader>
+                <CardContent className="p-3 pt-0 text-sm">
+                    <p className="font-bold">{formatCurrency(item.amount)}</p>
+                    <p className="text-muted-foreground">Vence em: {formatDate(item.dueDate)}</p>
+                </CardContent>
+            </>
+        )
+    },
+    compras: {
+        columns: ['Orçamento Solicitado', 'Ordem de Compra Emitida', 'Em Trânsito', 'Recebido (A Lançar NF-e)'] as PurchaseOrderStatus[],
+        renderCard: (item: PurchaseOrder) => (
+            <>
+                <CardHeader className="p-3 pb-2">
+                    <CardTitle className="text-base">{item.supplierName}</CardTitle>
+                </CardHeader>
+                <CardContent className="p-3 pt-0 text-sm">
+                    <p className="font-bold">{item.id}</p>
+                    <p className="text-muted-foreground">Previsto para: {formatDate(item.expectedDate)}</p>
+                </CardContent>
+            </>
+        )
+    }
+};
+
+// --- HELPER FUNCTIONS ---
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', {
@@ -29,20 +76,34 @@ const formatDate = (dateString: string) => {
 };
 
 
-export const PayablesKanban = ({
+// --- MAIN COMPONENT ---
+
+interface FornecedoresKanbanProps {
+    viewMode: 'pagamentos' | 'compras';
+    payables: Payable[];
+    setPayables: Dispatch<SetStateAction<Payable[]>>;
+    purchaseOrders: PurchaseOrder[];
+    setPurchaseOrders: Dispatch<SetStateAction<PurchaseOrder[]>>;
+    onViewDetails: (supplierId: string) => void;
+}
+
+export const FornecedoresKanban = ({
+    viewMode,
     payables,
     setPayables,
+    purchaseOrders,
+    setPurchaseOrders,
     onViewDetails,
-}: {
-    payables: Payable[];
-    setPayables: React.Dispatch<React.SetStateAction<Payable[]>>;
-    onViewDetails: (supplierId: string) => void;
-}) => {
+}: FornecedoresKanbanProps) => {
   const [draggedItem, setDraggedItem] = useState<string | null>(null);
 
-  const handleDragStart = (e: React.DragEvent<HTMLDivElement>, payableId: string) => {
-    setDraggedItem(payableId);
-    e.dataTransfer.setData('text/plain', payableId);
+  const config = kanbanConfigs[viewMode];
+  const items = viewMode === 'pagamentos' ? payables : purchaseOrders;
+  const setItems = viewMode === 'pagamentos' ? setPayables as Dispatch<SetStateAction<KanbanItem[]>> : setPurchaseOrders as Dispatch<SetStateAction<KanbanItem[]>>;
+
+  const handleDragStart = (e: React.DragEvent<HTMLDivElement>, itemId: string) => {
+    setDraggedItem(itemId);
+    e.dataTransfer.setData('text/plain', itemId);
   };
 
   const handleDragEnd = () => {
@@ -53,46 +114,40 @@ export const PayablesKanban = ({
     e.preventDefault();
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>, newStatus: PayableStatus) => {
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>, newStatus: ItemStatus) => {
     e.preventDefault();
-    const payableId = e.dataTransfer.getData('text/plain');
-    setPayables(currentPayables => 
-        currentPayables.map(p => p.id === payableId ? { ...p, status: newStatus } : p)
+    const itemId = e.dataTransfer.getData('text/plain');
+    setItems(currentItems => 
+        currentItems.map(p => p.id === itemId ? { ...p, status: newStatus } : p)
     );
   };
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      {kanbanColumns.map((status) => (
+      {config.columns.map((status) => (
         <div
           key={status}
           className="flex flex-col gap-4"
           onDragOver={handleDragOver}
           onDrop={(e) => handleDrop(e, status)}
         >
-          <h3 className="font-semibold text-lg px-2">{status} ({payables.filter(p => p.status === status).length})</h3>
+          <h3 className="font-semibold text-lg px-2">{status} ({items.filter(p => p.status === status).length})</h3>
           <div className="bg-muted/50 rounded-lg p-2 flex flex-col gap-3 min-h-[200px]">
-            {payables
+            {items
               .filter((p) => p.status === status)
-              .map((payable) => (
+              .map((item) => (
                 <Card
-                  key={payable.id}
+                  key={item.id}
                   draggable
-                  onDragStart={(e) => handleDragStart(e, payable.id)}
+                  onDragStart={(e) => handleDragStart(e, item.id)}
                   onDragEnd={handleDragEnd}
-                  onClick={() => onViewDetails(payable.supplierId)}
+                  onClick={() => onViewDetails(item.supplierId)}
                   className={cn(
                     "cursor-grab hover:bg-card/80",
-                    draggedItem === payable.id ? "opacity-50" : "opacity-100"
+                    draggedItem === item.id ? "opacity-50" : "opacity-100"
                   )}
                 >
-                  <CardHeader className="p-3 pb-2">
-                    <CardTitle className="text-base">{payable.supplierName}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-3 pt-0 text-sm">
-                    <p className="font-bold">{formatCurrency(payable.amount)}</p>
-                    <p className="text-muted-foreground">Vence em: {formatDate(payable.dueDate)}</p>
-                  </CardContent>
+                  {viewMode === 'pagamentos' ? config.renderCard(item as Payable) : config.renderCard(item as PurchaseOrder)}
                 </Card>
               ))}
           </div>

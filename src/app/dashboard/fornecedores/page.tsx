@@ -9,6 +9,8 @@ import {
   PlusCircle,
   LayoutGrid,
   List,
+  ShoppingCart,
+  CreditCard,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -37,7 +39,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { AddSupplierDialog } from '@/components/dashboard/fornecedores/add-supplier-dialog';
 import { Supplier360Modal } from '@/components/dashboard/fornecedores/supplier-360-modal';
-import { PayablesKanban, type Payable } from '@/components/dashboard/fornecedores/payables-kanban';
+import { FornecedoresKanban, type Payable, type PurchaseOrder } from '@/components/dashboard/fornecedores/fornecedores-kanban';
 
 // --- DATA STRUCTURES & MOCK DATA ---
 
@@ -103,6 +105,13 @@ const initialPayables: Payable[] = [
     { id: 'PAY-006', supplierId: 'FORN-002', supplierName: 'Embalagens Criativas Ltda.', amount: 800.00, dueDate: '2024-07-20', status: 'Vencidas' },
 ];
 
+const initialPurchaseOrders: PurchaseOrder[] = [
+    { id: 'OC-101', supplierId: 'FORN-001', supplierName: 'Componentes Eletrônicos S.A.', expectedDate: '2024-08-15', status: 'Ordem de Compra Emitida' },
+    { id: 'OC-102', supplierId: 'FORN-003', supplierName: 'Transportadora Rápida Express', expectedDate: '2024-08-10', status: 'Em Trânsito' },
+    { id: 'OC-103', supplierId: 'FORN-002', supplierName: 'Embalagens Criativas Ltda.', expectedDate: '2024-08-20', status: 'Recebido (A Lançar NF-e)' },
+    { id: 'OC-104', supplierId: 'FORN-004', supplierName: 'Marketing Digital Pro', expectedDate: '2024-08-25', status: 'Orçamento Solicitado' },
+];
+
 // --- HELPER FUNCTIONS & COMPONENTS ---
 
 const formatCurrency = (value: number) =>
@@ -125,7 +134,11 @@ const PaymentStatusBadge = ({ status }: { status: PaymentStatus }) => {
 export default function FornecedoresPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
   const [payables, setPayables] = useState<Payable[]>(initialPayables);
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(initialPurchaseOrders);
+
   const [view, setView] = useState<'list' | 'kanban'>('list');
+  const [kanbanView, setKanbanView] = useState<'pagamentos' | 'compras'>('pagamentos');
+
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddSupplierOpen, setAddSupplierOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
@@ -195,20 +208,28 @@ export default function FornecedoresPage() {
                     </div>
                      <div className="flex items-center gap-2">
                         <Button
-                        variant={view === 'list' ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => setView('list')}
+                          variant={view === 'list' ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => setView('list')}
                         >
-                        <List className="mr-2" />
-                        Lista
+                          <List className="mr-2" />
+                          Lista
                         </Button>
                         <Button
-                        variant={view === 'kanban' ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => setView('kanban')}
+                          variant={view === 'kanban' && kanbanView === 'pagamentos' ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => { setView('kanban'); setKanbanView('pagamentos'); }}
                         >
-                        <LayoutGrid className="mr-2" />
-                        Kanban de Pagamentos
+                          <CreditCard className="mr-2" />
+                          Kanban de Pagamentos
+                        </Button>
+                        <Button
+                          variant={view === 'kanban' && kanbanView === 'compras' ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => { setView('kanban'); setKanbanView('compras'); }}
+                        >
+                          <ShoppingCart className="mr-2" />
+                          Kanban de Compras
                         </Button>
                     </div>
                 </div>
@@ -268,9 +289,12 @@ export default function FornecedoresPage() {
                 </TableBody>
                 </Table>
             ) : (
-                <PayablesKanban 
+                <FornecedoresKanban 
+                    viewMode={kanbanView}
                     payables={payables}
                     setPayables={setPayables}
+                    purchaseOrders={purchaseOrders}
+                    setPurchaseOrders={setPurchaseOrders}
                     onViewDetails={handleViewDetails}
                 />
             )}
