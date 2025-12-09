@@ -27,6 +27,9 @@ import { Badge } from '@/components/ui/badge';
 import type { Campaign, CampaignStatus } from '@/app/dashboard/campanhas/page';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { initialCustomers } from '@/app/dashboard/clientes/page';
 
 
 interface CampaignWizardProps {
@@ -35,40 +38,55 @@ interface CampaignWizardProps {
   onSave: (campaign: Omit<Campaign, 'id' | 'sentCount' | 'readCount' | 'createdAt'>) => void;
 }
 
-const tags = ['Clientes VIP', 'Devedores', 'Compraram em 2024', 'Jaraguá do Sul', 'Guaramirim'];
-
 // --- Wizard Steps Components ---
 
-const Step1 = ({ onNext }: { onNext: () => void }) => {
-    const [selectedTags, setSelectedTags] = useState<string[]>([]);
-    const audienceCount = selectedTags.length > 0 ? selectedTags.reduce((acc, tag) => acc + (tag.length * 20), 342) : 0;
+const Step1 = ({ onNext, audienceCount, setAudienceCount }: { onNext: () => void, audienceCount: number, setAudienceCount: (count: number) => void }) => {
+    const [selectedCustomers, setSelectedCustomers] = useState<string[]>(initialCustomers.map(c => c.id));
 
-    const toggleTag = (tag: string) => {
-        setSelectedTags(prev => 
-            prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
-        );
+    const toggleCustomer = (customerId: string) => {
+        const newSelection = selectedCustomers.includes(customerId)
+            ? selectedCustomers.filter(id => id !== customerId)
+            : [...selectedCustomers, customerId];
+        
+        setSelectedCustomers(newSelection);
+        setAudienceCount(newSelection.length);
+    }
+    
+    const toggleAll = () => {
+        const newSelection = selectedCustomers.length === initialCustomers.length ? [] : initialCustomers.map(c => c.id);
+        setSelectedCustomers(newSelection);
+        setAudienceCount(newSelection.length);
     }
 
     return (
         <div className="space-y-6">
             <div className='space-y-2'>
                 <Label>Segmentação de Público</Label>
-                <p className='text-sm text-muted-foreground'>Selecione tags e filtros para definir quem receberá a campanha. O sistema calculará o total de contatos em tempo real.</p>
+                <p className='text-sm text-muted-foreground'>Selecione os clientes que receberão esta campanha. Por enquanto, estamos usando a lista de clientes cadastrados.</p>
             </div>
             <div className='border rounded-lg p-4 space-y-4'>
-                <Label>Tags</Label>
-                <div className='flex flex-wrap gap-2'>
-                    {tags.map(tag => (
-                        <Badge 
-                            key={tag} 
-                            variant={selectedTags.includes(tag) ? 'default' : 'outline'}
-                            onClick={() => toggleTag(tag)}
-                            className='cursor-pointer'
-                        >
-                            {tag}
-                        </Badge>
-                    ))}
+                <div className='flex items-center justify-between'>
+                    <Label>Clientes</Label>
+                    <Button variant="link" onClick={toggleAll} className="p-0 h-auto">
+                        {selectedCustomers.length === initialCustomers.length ? 'Desmarcar todos' : 'Marcar todos'}
+                    </Button>
                 </div>
+                <ScrollArea className='h-48'>
+                    <div className='space-y-2 pr-4'>
+                    {initialCustomers.map(customer => (
+                        <div key={customer.id} className='flex items-center gap-3 p-2 rounded-md hover:bg-muted/50'>
+                             <Checkbox 
+                                id={`cust-${customer.id}`}
+                                checked={selectedCustomers.includes(customer.id)}
+                                onCheckedChange={() => toggleCustomer(customer.id)}
+                             />
+                             <label htmlFor={`cust-${customer.id}`} className='text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer'>
+                                {customer.name}
+                             </label>
+                        </div>
+                    ))}
+                    </div>
+                </ScrollArea>
             </div>
             <Card className={cn("text-center transition-opacity", audienceCount > 0 ? 'opacity-100' : 'opacity-50')}>
                 <CardContent className='p-4'>
@@ -109,8 +127,8 @@ const Step2 = ({ onNext, onPrev }: { onNext: () => void, onPrev: () => void }) =
                     <Label>Variáveis Dinâmicas</Label>
                     <div className='flex flex-wrap gap-2 mt-2'>
                        <Button size='sm' variant='outline' onClick={() => insertVariable('name')}>{{name}}</Button>
-                       <Button size='sm' variant='outline' onClick={() => insertVariable('empresa')}>{{empresa}}</Button>
-                       <Button size='sm' variant='outline' onClick={() => insertVariable('ultimo_pedido')}>{{ultimo_pedido}}</Button>
+                       <Button size='sm' variant='outline' onClick={() => insertVariable('document')}>{{document}}</Button>
+                       <Button size='sm' variant='outline' onClick={() => insertVariable('email')}>{{email}}</Button>
                     </div>
                 </div>
                  <div>
@@ -139,7 +157,7 @@ const Step2 = ({ onNext, onPrev }: { onNext: () => void, onPrev: () => void }) =
     )
 };
 
-const Step3 = ({ onPrev, onSave }: { onPrev: () => void, onSave: (campaign: Omit<Campaign, 'id' | 'sentCount' | 'readCount' | 'createdAt'>) => void }) => {
+const Step3 = ({ onPrev, onSave, audienceCount }: { onPrev: () => void, onSave: (campaign: Omit<Campaign, 'id' | 'sentCount' | 'readCount' | 'createdAt'>) => void, audienceCount: number }) => {
     const [name, setName] = useState('Promoção de Inverno');
     const [schedule, setSchedule] = useState<'now' | 'later'>('now');
 
@@ -147,7 +165,7 @@ const Step3 = ({ onPrev, onSave }: { onPrev: () => void, onSave: (campaign: Omit
         const campaignData = {
             name,
             status: schedule === 'now' ? 'Processing' as CampaignStatus : 'Scheduled' as CampaignStatus,
-            totalContacts: 342, // Mocked value from step 1
+            totalContacts: audienceCount,
         };
         onSave(campaignData);
     }
@@ -202,6 +220,8 @@ const Step3 = ({ onPrev, onSave }: { onPrev: () => void, onSave: (campaign: Omit
 
 export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardProps) {
   const [step, setStep] = useState(1);
+  const [audienceCount, setAudienceCount] = useState(initialCustomers.length);
+
   const totalSteps = 3;
   const progress = (step / totalSteps) * 100;
 
@@ -211,6 +231,7 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
   const handleOpenChange = (open: boolean) => {
     if (!open) {
         setStep(1);
+        setAudienceCount(initialCustomers.length);
     }
     onOpenChange(open);
   }
@@ -237,9 +258,9 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
         <Progress value={progress} className="w-full h-2 my-4" />
 
         <div className="py-4">
-          {step === 1 && <Step1 onNext={handleNext} />}
+          {step === 1 && <Step1 onNext={handleNext} audienceCount={audienceCount} setAudienceCount={setAudienceCount} />}
           {step === 2 && <Step2 onNext={handleNext} onPrev={handlePrev} />}
-          {step === 3 && <Step3 onPrev={handlePrev} onSave={onSave} />}
+          {step === 3 && <Step3 onPrev={handlePrev} onSave={onSave} audienceCount={audienceCount} />}
         </div>
       </DialogContent>
     </Dialog>
