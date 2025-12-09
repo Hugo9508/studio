@@ -7,6 +7,8 @@ import {
   MoreHorizontal,
   Search,
   PlusCircle,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -35,6 +37,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { AddSupplierDialog } from '@/components/dashboard/fornecedores/add-supplier-dialog';
 import { Supplier360Modal } from '@/components/dashboard/fornecedores/supplier-360-modal';
+import { PayablesKanban, type Payable } from '@/components/dashboard/fornecedores/payables-kanban';
 
 // --- DATA STRUCTURES & MOCK DATA ---
 
@@ -91,6 +94,15 @@ const initialSuppliers: Supplier[] = [
 ];
 
 
+const initialPayables: Payable[] = [
+    { id: 'PAY-001', supplierId: 'FORN-002', supplierName: 'Embalagens Criativas Ltda.', amount: 1500.00, dueDate: '2024-07-28', status: 'Vencidas' },
+    { id: 'PAY-002', supplierId: 'FORN-001', supplierName: 'Componentes Eletrônicos S.A.', amount: 12000.50, dueDate: '2024-08-05', status: 'A Vencer' },
+    { id: 'PAY-003', supplierId: 'FORN-003', supplierName: 'Transportadora Rápida Express', amount: 4500.00, dueDate: '2024-08-10', status: 'A Vencer' },
+    { id: 'PAY-004', supplierId: 'FORN-004', supplierName: 'Marketing Digital Pro', amount: 2000.00, dueDate: '2024-08-15', status: 'Pagamento Agendado' },
+    { id: 'PAY-005', supplierId: 'FORN-001', supplierName: 'Componentes Eletrônicos S.A.', amount: 30000.00, dueDate: '2024-08-20', status: 'NF-e Recebida' },
+    { id: 'PAY-006', supplierId: 'FORN-002', supplierName: 'Embalagens Criativas Ltda.', amount: 800.00, dueDate: '2024-07-20', status: 'Vencidas' },
+];
+
 // --- HELPER FUNCTIONS & COMPONENTS ---
 
 const formatCurrency = (value: number) =>
@@ -112,6 +124,8 @@ const PaymentStatusBadge = ({ status }: { status: PaymentStatus }) => {
 
 export default function FornecedoresPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
+  const [payables, setPayables] = useState<Payable[]>(initialPayables);
+  const [view, setView] = useState<'list' | 'kanban'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddSupplierOpen, setAddSupplierOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
@@ -122,8 +136,9 @@ export default function FornecedoresPage() {
       s.document.includes(searchTerm)
   );
   
-  const handleViewDetails = (supplier: Supplier) => {
-    setSelectedSupplier(supplier);
+  const handleViewDetails = (supplierId: string) => {
+    const supplier = suppliers.find(s => s.id === supplierId);
+    if(supplier) setSelectedSupplier(supplier);
   };
 
   const handleAddSupplier = (newSupplierData: Omit<Supplier, 'id' | 'totalPaidLast12Months' | 'avgPaymentTerm' | 'paymentStatus'>) => {
@@ -178,61 +193,87 @@ export default function FornecedoresPage() {
                         onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
+                     <div className="flex items-center gap-2">
+                        <Button
+                        variant={view === 'list' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setView('list')}
+                        >
+                        <List className="mr-2" />
+                        Lista
+                        </Button>
+                        <Button
+                        variant={view === 'kanban' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setView('kanban')}
+                        >
+                        <LayoutGrid className="mr-2" />
+                        Kanban de Pagamentos
+                        </Button>
+                    </div>
                 </div>
             </CardHeader>
             <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fornecedor</TableHead>
-                  <TableHead>Status Pagamento</TableHead>
-                  <TableHead className="text-right">Prazo Médio Pagto.</TableHead>
-                  <TableHead className="text-right">Total Pago (12m)</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Ações</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredSuppliers.map((supplier) => (
-                  <TableRow key={supplier.id} onClick={() => handleViewDetails(supplier)} className="cursor-pointer">
-                    <TableCell>
-                      <div className="font-medium">{supplier.name}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {supplier.document}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <PaymentStatusBadge status={supplier.paymentStatus} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {supplier.avgPaymentTerm} dias
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatCurrency(supplier.totalPaidLast12Months)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => handleViewDetails(supplier)}>Ver Detalhes</DropdownMenuItem>
-                          <DropdownMenuItem>Editar</DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-red-500">
-                            Excluir Fornecedor
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            {view === 'list' ? (
+                <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>Fornecedor</TableHead>
+                    <TableHead>Status Pagamento</TableHead>
+                    <TableHead className="text-right">Prazo Médio Pagto.</TableHead>
+                    <TableHead className="text-right">Total Pago (12m)</TableHead>
+                    <TableHead>
+                        <span className="sr-only">Ações</span>
+                    </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {filteredSuppliers.map((supplier) => (
+                    <TableRow key={supplier.id} onClick={() => handleViewDetails(supplier.id)} className="cursor-pointer">
+                        <TableCell>
+                        <div className="font-medium">{supplier.name}</div>
+                        <div className="text-xs text-muted-foreground">
+                            {supplier.document}
+                        </div>
+                        </TableCell>
+                        <TableCell>
+                        <PaymentStatusBadge status={supplier.paymentStatus} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                        {supplier.avgPaymentTerm} dias
+                        </TableCell>
+                        <TableCell className="text-right">
+                        {formatCurrency(supplier.totalPaidLast12Months)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                                <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => handleViewDetails(supplier.id)}>Ver Detalhes</DropdownMenuItem>
+                            <DropdownMenuItem>Editar</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="text-red-500">
+                                Excluir Fornecedor
+                            </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        </TableCell>
+                    </TableRow>
+                    ))}
+                </TableBody>
+                </Table>
+            ) : (
+                <PayablesKanban 
+                    payables={payables}
+                    setPayables={setPayables}
+                    onViewDetails={handleViewDetails}
+                />
+            )}
             </CardContent>
         </Card>
       </div>
