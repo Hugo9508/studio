@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { initialCustomers } from '@/app/dashboard/clientes/page';
+import { initialCustomers } from '@/lib/mock-data/customers';
 
 
 interface CampaignWizardProps {
@@ -41,7 +41,8 @@ interface CampaignWizardProps {
 // --- Wizard Steps Components ---
 
 const Step1 = ({ onNext, audienceCount, setAudienceCount }: { onNext: () => void, audienceCount: number, setAudienceCount: (count: number) => void }) => {
-    const [selectedCustomers, setSelectedCustomers] = useState<string[]>(initialCustomers.map(c => c.id));
+    const validCustomers = initialCustomers.filter(c => c.phone);
+    const [selectedCustomers, setSelectedCustomers] = useState<string[]>(validCustomers.map(c => c.id));
 
     const toggleCustomer = (customerId: string) => {
         const newSelection = selectedCustomers.includes(customerId)
@@ -53,7 +54,7 @@ const Step1 = ({ onNext, audienceCount, setAudienceCount }: { onNext: () => void
     }
     
     const toggleAll = () => {
-        const newSelection = selectedCustomers.length === initialCustomers.length ? [] : initialCustomers.map(c => c.id);
+        const newSelection = selectedCustomers.length === validCustomers.length ? [] : validCustomers.map(c => c.id);
         setSelectedCustomers(newSelection);
         setAudienceCount(newSelection.length);
     }
@@ -62,18 +63,18 @@ const Step1 = ({ onNext, audienceCount, setAudienceCount }: { onNext: () => void
         <div className="space-y-6">
             <div className='space-y-2'>
                 <Label>Segmentação de Público</Label>
-                <p className='text-sm text-muted-foreground'>Selecione os clientes que receberão esta campanha. Por enquanto, estamos usando a lista de clientes cadastrados.</p>
+                <p className='text-sm text-muted-foreground'>Selecione os clientes que receberão esta campanha. Apenas clientes com telefone cadastrado são exibidos.</p>
             </div>
             <div className='border rounded-lg p-4 space-y-4'>
                 <div className='flex items-center justify-between'>
                     <Label>Clientes</Label>
                     <Button variant="link" onClick={toggleAll} className="p-0 h-auto">
-                        {selectedCustomers.length === initialCustomers.length ? 'Desmarcar todos' : 'Marcar todos'}
+                        {selectedCustomers.length === validCustomers.length ? 'Desmarcar todos' : 'Marcar todos'}
                     </Button>
                 </div>
                 <ScrollArea className='h-48'>
                     <div className='space-y-2 pr-4'>
-                    {initialCustomers.map(customer => (
+                    {validCustomers.map(customer => (
                         <div key={customer.id} className='flex items-center gap-3 p-2 rounded-md hover:bg-muted/50'>
                              <Checkbox 
                                 id={`cust-${customer.id}`}
@@ -126,9 +127,9 @@ const Step2 = ({ onNext, onPrev }: { onNext: () => void, onPrev: () => void }) =
                 <div>
                     <Label>Variáveis Dinâmicas</Label>
                     <div className='flex flex-wrap gap-2 mt-2'>
-                       <Button size='sm' variant='outline' onClick={() => insertVariable('name')}>{{name}}</Button>
-                       <Button size='sm' variant='outline' onClick={() => insertVariable('document')}>{{document}}</Button>
-                       <Button size='sm' variant='outline' onClick={() => insertVariable('email')}>{{email}}</Button>
+                       <Button size='sm' variant='outline' onClick={() => insertVariable('name')}>{{'{{name}}'}}</Button>
+                       <Button size='sm' variant='outline' onClick={() => insertVariable('document')}>{{'{{document}}'}}</Button>
+                       <Button size='sm' variant='outline' onClick={() => insertVariable('email')}>{{'{{email}}'}}</Button>
                     </div>
                 </div>
                  <div>
@@ -220,7 +221,7 @@ const Step3 = ({ onPrev, onSave, audienceCount }: { onPrev: () => void, onSave: 
 
 export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardProps) {
   const [step, setStep] = useState(1);
-  const [audienceCount, setAudienceCount] = useState(initialCustomers.length);
+  const [audienceCount, setAudienceCount] = useState(initialCustomers.filter(c => c.phone).length);
 
   const totalSteps = 3;
   const progress = (step / totalSteps) * 100;
@@ -231,7 +232,7 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
   const handleOpenChange = (open: boolean) => {
     if (!open) {
         setStep(1);
-        setAudienceCount(initialCustomers.length);
+        setAudienceCount(initialCustomers.filter(c => c.phone).length);
     }
     onOpenChange(open);
   }
