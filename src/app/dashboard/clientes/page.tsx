@@ -46,6 +46,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { KpiCard } from '@/components/dashboard/kpi-card';
 import { Banknote, ShoppingCart, Calendar } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
 // --- DATA STRUCTURES & MOCK DATA ---
 
@@ -230,35 +231,76 @@ const CustomerTable = ({
 const CustomerKanban = ({
   customers,
   onViewDetails,
+  onDrop,
 }: {
   customers: Customer[];
   onViewDetails: (customer: Customer) => void;
-}) => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-    {kanbanColumns.map((status) => (
-      <div key={status} className="flex flex-col gap-4">
-        <h3 className="font-semibold text-lg px-2">{status} ({customers.filter(c => c.relationshipStatus === status).length})</h3>
-        <div className="bg-muted/50 rounded-lg p-2 flex flex-col gap-3 min-h-[200px]">
-          {customers
-            .filter((c) => c.relationshipStatus === status)
-            .map((customer) => (
-              <Card key={customer.id} onClick={() => onViewDetails(customer)} className="cursor-pointer hover:bg-card/80">
-                <CardHeader className="p-4">
-                  <CardTitle className="text-base flex items-center justify-between">
-                    <span>{customer.name}</span>
-                    {customer.billingStatus === 'Atrasado' && (
-                        <div className="w-3 h-3 bg-red-500 rounded-full" title="Cobrança Pendente"></div>
-                    )}
-                  </CardTitle>
-                  <CardDescription>{customer.document}</CardDescription>
-                </CardHeader>
-              </Card>
-            ))}
+  onDrop: (customerId: string, newStatus: RelationshipStatus) => void;
+}) => {
+  const [draggedItem, setDraggedItem] = useState<string | null>(null);
+
+  const handleDragStart = (e: React.DragEvent<HTMLDivElement>, customerId: string) => {
+    setDraggedItem(customerId);
+    e.dataTransfer.setData('text/plain', customerId);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedItem(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>, status: RelationshipStatus) => {
+    e.preventDefault();
+    const customerId = e.dataTransfer.getData('text/plain');
+    onDrop(customerId, status);
+  };
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {kanbanColumns.map((status) => (
+        <div
+          key={status}
+          className="flex flex-col gap-4"
+          onDragOver={handleDragOver}
+          onDrop={(e) => handleDrop(e, status)}
+        >
+          <h3 className="font-semibold text-lg px-2">{status} ({customers.filter(c => c.relationshipStatus === status).length})</h3>
+          <div className="bg-muted/50 rounded-lg p-2 flex flex-col gap-3 min-h-[200px]">
+            {customers
+              .filter((c) => c.relationshipStatus === status)
+              .map((customer) => (
+                <Card
+                  key={customer.id}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, customer.id)}
+                  onDragEnd={handleDragEnd}
+                  onClick={() => onViewDetails(customer)}
+                  className={cn(
+                    "cursor-grab hover:bg-card/80",
+                    draggedItem === customer.id ? "opacity-50" : "opacity-100"
+                  )}
+                >
+                  <CardHeader className="p-4">
+                    <CardTitle className="text-base flex items-center justify-between">
+                      <span>{customer.name}</span>
+                      {customer.billingStatus === 'Atrasado' && (
+                          <div className="w-3 h-3 bg-red-500 rounded-full" title="Cobrança Pendente"></div>
+                      )}
+                    </CardTitle>
+                    <CardDescription>{customer.document}</CardDescription>
+                  </CardHeader>
+                </Card>
+              ))}
+          </div>
         </div>
-      </div>
-    ))}
-  </div>
-);
+      ))}
+    </div>
+  );
+};
+
 
 const Customer360Modal = ({
   customer,
@@ -336,6 +378,14 @@ export default function ClientesPage() {
   const handleViewDetails = (customer: Customer) => {
     setSelectedCustomer(customer);
   };
+  
+  const handleDrop = (customerId: string, newStatus: RelationshipStatus) => {
+    setCustomers((prevCustomers) =>
+      prevCustomers.map((c) =>
+        c.id === customerId ? { ...c, relationshipStatus: newStatus } : c
+      )
+    );
+  };
 
   return (
     <>
@@ -397,7 +447,7 @@ export default function ClientesPage() {
             {view === 'list' ? (
               <CustomerTable customers={filteredCustomers} onViewDetails={handleViewDetails} />
             ) : (
-              <CustomerKanban customers={filteredCustomers} onViewDetails={handleViewDetails} />
+              <CustomerKanban customers={filteredCustomers} onViewDetails={handleViewDetails} onDrop={handleDrop} />
             )}
           </CardContent>
         </Card>
