@@ -45,6 +45,12 @@ import { FornecedoresKanban, type Payable, type PurchaseOrder } from '@/componen
 
 type PaymentStatus = 'Em dia' | 'Atrasado' | 'Negociando';
 
+export interface Note {
+  id: string;
+  date: string;
+  text: string;
+}
+
 export interface Supplier {
   id: string;
   name: string;
@@ -54,6 +60,7 @@ export interface Supplier {
   paymentStatus: PaymentStatus;
   defaultPaymentCondition?: string;
   bankAccount?: string;
+  notes: Note[];
 }
 
 const initialSuppliers: Supplier[] = [
@@ -65,7 +72,10 @@ const initialSuppliers: Supplier[] = [
     avgPaymentTerm: 45,
     paymentStatus: 'Em dia',
     defaultPaymentCondition: '30/60/90 dias',
-    bankAccount: '1234-5 / 67890-1'
+    bankAccount: '1234-5 / 67890-1',
+    notes: [
+      { id: 'N1', date: '2024-07-20T14:00:00Z', text: 'Negociado novo lote de componentes com 5% de desconto.'}
+    ]
   },
   {
     id: 'FORN-002',
@@ -75,6 +85,7 @@ const initialSuppliers: Supplier[] = [
     avgPaymentTerm: 28,
     paymentStatus: 'Atrasado',
     defaultPaymentCondition: '28 dias líquidos',
+    notes: [],
   },
   {
     id: 'FORN-003',
@@ -83,6 +94,7 @@ const initialSuppliers: Supplier[] = [
     totalPaidLast12Months: 78000.0,
     avgPaymentTerm: 21,
     paymentStatus: 'Em dia',
+    notes: [],
   },
   {
     id: 'FORN-004',
@@ -92,6 +104,7 @@ const initialSuppliers: Supplier[] = [
     avgPaymentTerm: 15,
     paymentStatus: 'Negociando',
     defaultPaymentCondition: '15 dias',
+    notes: [],
   },
 ];
 
@@ -154,16 +167,42 @@ export default function FornecedoresPage() {
     if(supplier) setSelectedSupplier(supplier);
   };
 
-  const handleAddSupplier = (newSupplierData: Omit<Supplier, 'id' | 'totalPaidLast12Months' | 'avgPaymentTerm' | 'paymentStatus'>) => {
+  const handleAddSupplier = (newSupplierData: Omit<Supplier, 'id' | 'totalPaidLast12Months' | 'avgPaymentTerm' | 'paymentStatus' | 'notes'>) => {
     const newSupplier: Supplier = {
       id: `FORN-${String(suppliers.length + 1).padStart(3, '0')}`,
       ...newSupplierData,
       totalPaidLast12Months: 0,
       avgPaymentTerm: 0,
       paymentStatus: 'Em dia',
+      notes: [],
     };
     setSuppliers(current => [newSupplier, ...current]);
   };
+  
+  const handleAddNote = (supplierId: string, noteText: string) => {
+    const newNote: Note = {
+      id: `NOTE-${Date.now()}`,
+      date: new Date().toISOString(),
+      text: noteText,
+    };
+
+    const updateSupplier = (prevSupplier: Supplier | null) => {
+      if (!prevSupplier) return null;
+      return {
+        ...prevSupplier,
+        notes: [newNote, ...prevSupplier.notes],
+      };
+    };
+
+    setSuppliers(prevSuppliers => 
+      prevSuppliers.map(s => 
+        s.id === supplierId ? updateSupplier(s) as Supplier : s
+      )
+    );
+
+    setSelectedSupplier(prev => updateSupplier(prev));
+  };
+
 
   return (
     <>
@@ -171,6 +210,7 @@ export default function FornecedoresPage() {
         supplier={selectedSupplier}
         isOpen={!!selectedSupplier}
         onOpenChange={(isOpen) => !isOpen && setSelectedSupplier(null)}
+        onAddNote={handleAddNote}
       />
       <AddSupplierDialog
         isOpen={isAddSupplierOpen}

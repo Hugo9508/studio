@@ -17,7 +17,7 @@ import type { Supplier } from '@/app/dashboard/fornecedores/page';
 interface AddSupplierDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onAddSupplier: (supplier: Omit<Supplier, 'id' | 'totalPaidLast12Months' | 'avgPaymentTerm' | 'paymentStatus'>) => void;
+  onAddSupplier: (supplier: Omit<Supplier, 'id' | 'totalPaidLast12Months' | 'avgPaymentTerm' | 'paymentStatus' | 'notes'>) => void;
 }
 
 export function AddSupplierDialog({ isOpen, onOpenChange, onAddSupplier }: AddSupplierDialogProps) {

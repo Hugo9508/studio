@@ -26,7 +26,7 @@ type RelationshipStatus = Customer['relationshipStatus'];
 interface AddCustomerDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onAddCustomer: (customer: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus'>) => void;
+  onAddCustomer: (customer: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'>) => void;
 }
 
 export function AddCustomerDialog({ isOpen, onOpenChange, onAddCustomer }: AddCustomerDialogProps) {

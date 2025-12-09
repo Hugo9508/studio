@@ -48,6 +48,7 @@ import { Banknote, ShoppingCart, Calendar } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { AddCustomerDialog } from '@/components/dashboard/clientes/add-customer-dialog';
+import { Textarea } from '@/components/ui/textarea';
 
 // --- DATA STRUCTURES & MOCK DATA ---
 
@@ -58,6 +59,12 @@ type RelationshipStatus =
   | 'Cliente Inativo'
   | 'Negociação';
 
+export interface Note {
+  id: string;
+  date: string;
+  text: string;
+}
+  
 export interface Customer {
   id: string;
   name: string;
@@ -68,6 +75,7 @@ export interface Customer {
   lastPurchase: string; // ISO Date
   billingStatus: BillingStatus;
   relationshipStatus: RelationshipStatus;
+  notes: Note[];
 }
 
 const initialCustomers: Customer[] = [
@@ -81,6 +89,10 @@ const initialCustomers: Customer[] = [
     lastPurchase: '2024-07-15T10:00:00Z',
     billingStatus: 'Em dia',
     relationshipStatus: 'Cliente Ativo',
+    notes: [
+      { id: 'N1', date: '2024-07-10T10:00:00Z', text: 'Contato inicial, demonstrou interesse no produto X.' },
+      { id: 'N2', date: '2024-07-12T15:30:00Z', text: 'Enviada proposta comercial.' },
+    ]
   },
   {
     id: 'CUST-002',
@@ -92,6 +104,7 @@ const initialCustomers: Customer[] = [
     lastPurchase: '2024-05-20T14:30:00Z',
     billingStatus: 'Em dia',
     relationshipStatus: 'Cliente Inativo',
+    notes: [],
   },
   {
     id: 'CUST-003',
@@ -102,6 +115,7 @@ const initialCustomers: Customer[] = [
     lastPurchase: '',
     billingStatus: 'Pendente',
     relationshipStatus: 'Novo Lead',
+    notes: [{ id: 'N3', date: '2024-07-28T11:00:00Z', text: 'Entrou em contato via formulário do site.' }],
   },
   {
     id: 'CUST-004',
@@ -113,6 +127,7 @@ const initialCustomers: Customer[] = [
     lastPurchase: '2024-06-30T11:00:00Z',
     billingStatus: 'Atrasado',
     relationshipStatus: 'Negociação',
+    notes: [],
   },
   {
     id: 'CUST-005',
@@ -124,6 +139,7 @@ const initialCustomers: Customer[] = [
     lastPurchase: '2024-07-25T09:15:00Z',
     billingStatus: 'Em dia',
     relationshipStatus: 'Cliente Ativo',
+    notes: [],
   },
 ];
 
@@ -145,6 +161,17 @@ const formatCurrency = (value: number) =>
 const formatDate = (dateString: string) => {
   if (!dateString) return 'N/A';
   return new Date(dateString).toLocaleDateString('pt-BR');
+};
+
+const formatDateTime = (dateString: string) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
 };
 
 const BillingStatusBadge = ({ status }: { status: BillingStatus }) => {
@@ -307,12 +334,23 @@ const Customer360Modal = ({
   customer,
   isOpen,
   onOpenChange,
+  onAddNote,
 }: {
   customer: Customer | null;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  onAddNote: (customerId: string, noteText: string) => void;
 }) => {
+    const [newNote, setNewNote] = useState('');
+
     if (!customer) return null;
+
+    const handleAddNote = () => {
+        if (newNote.trim()) {
+            onAddNote(customer.id, newNote);
+            setNewNote('');
+        }
+    };
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -336,7 +374,7 @@ const Customer360Modal = ({
                 </div>
                 <Separator />
                 <div className="p-6">
-                <Tabs defaultValue="transacoes">
+                <Tabs defaultValue="atividades">
                     <TabsList>
                         <TabsTrigger value="transacoes">Transações</TabsTrigger>
                         <TabsTrigger value="notas">Notas Fiscais</TabsTrigger>
@@ -350,7 +388,29 @@ const Customer360Modal = ({
                         <p className="text-muted-foreground">Lista de NF-es emitidas para este cliente.</p>
                     </TabsContent>
                     <TabsContent value="atividades" className="mt-4">
-                        <p className="text-muted-foreground">Registro de e-mails, chamadas e interações.</p>
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Textarea 
+                                    placeholder="Adicionar uma nova nota sobre a interação..."
+                                    value={newNote}
+                                    onChange={(e) => setNewNote(e.target.value)}
+                                />
+                                <Button onClick={handleAddNote} size="sm">Salvar Nota</Button>
+                            </div>
+                            <Separator />
+                            <div className="space-y-3 max-h-60 overflow-y-auto pr-4">
+                                {customer.notes.length > 0 ? (
+                                    customer.notes.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map(note => (
+                                        <div key={note.id} className="text-sm border-l-2 pl-3">
+                                            <p className="text-muted-foreground">{formatDateTime(note.date)}</p>
+                                            <p>{note.text}</p>
+                                        </div>
+                                    ))
+                                ) : (
+                                    <p className="text-muted-foreground text-center">Nenhum registro de atividade.</p>
+                                )}
+                            </div>
+                        </div>
                     </TabsContent>
                     <TabsContent value="editar" className="mt-4">
                         <p className="text-muted-foreground">Formulário de edição rápida dos dados do cliente.</p>
@@ -389,7 +449,7 @@ export default function ClientesPage() {
     );
   };
 
-  const handleAddCustomer = (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus'>) => {
+  const handleAddCustomer = (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'>) => {
     const newCustomer: Customer = {
       id: `CUST-${String(customers.length + 1).padStart(3, '0')}`,
       ...newCustomerData,
@@ -397,8 +457,33 @@ export default function ClientesPage() {
       lastPurchase: '',
       billingStatus: 'Pendente',
       relationshipStatus: newCustomerData.relationshipStatus || 'Novo Lead',
+      notes: [],
     };
     setCustomers(current => [newCustomer, ...current]);
+  };
+  
+  const handleAddNote = (customerId: string, noteText: string) => {
+    const newNote: Note = {
+      id: `NOTE-${Date.now()}`,
+      date: new Date().toISOString(),
+      text: noteText,
+    };
+
+    const updateCustomer = (prevCustomer: Customer | null) => {
+      if (!prevCustomer) return null;
+      return {
+        ...prevCustomer,
+        notes: [newNote, ...prevCustomer.notes],
+      };
+    };
+
+    setCustomers(prevCustomers => 
+      prevCustomers.map(c => 
+        c.id === customerId ? updateCustomer(c) as Customer : c
+      )
+    );
+
+    setSelectedCustomer(prev => updateCustomer(prev));
   };
 
 
@@ -408,6 +493,7 @@ export default function ClientesPage() {
         customer={selectedCustomer}
         isOpen={!!selectedCustomer}
         onOpenChange={(isOpen) => !isOpen && setSelectedCustomer(null)}
+        onAddNote={handleAddNote}
       />
        <AddCustomerDialog
         isOpen={isAddCustomerOpen}
