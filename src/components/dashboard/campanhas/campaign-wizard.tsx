@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -10,27 +10,17 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, ArrowRight, Bot, ChevronDown, Send } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bot, Send } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import type { Campaign, CampaignStatus } from '@/app/dashboard/campanhas/page';
-import { cn } from '@/lib/utils';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { initialCustomers } from '@/lib/mock-data/customers';
-
+import type { Campaign, CampaignStatus } from '@/app/dashboard/campanhas/page';
+import { cn } from '@/lib/utils';
 
 interface CampaignWizardProps {
   isOpen: boolean;
@@ -42,7 +32,13 @@ interface CampaignWizardProps {
 
 const Step1 = ({ onNext, audienceCount, setAudienceCount }: { onNext: () => void, audienceCount: number, setAudienceCount: (count: number) => void }) => {
     const validCustomers = initialCustomers.filter(c => c.phone);
-    const [selectedCustomers, setSelectedCustomers] = useState<string[]>(validCustomers.map(c => c.id));
+    const [selectedCustomers, setSelectedCustomers] = useState<string[]>([]);
+
+    useEffect(() => {
+        setSelectedCustomers(validCustomers.map(c => c.id));
+        setAudienceCount(validCustomers.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const toggleCustomer = (customerId: string) => {
         const newSelection = selectedCustomers.includes(customerId)
@@ -104,8 +100,7 @@ const Step1 = ({ onNext, audienceCount, setAudienceCount }: { onNext: () => void
     )
 };
 
-const Step2 = ({ onNext, onPrev }: { onNext: () => void, onPrev: () => void }) => {
-    const [message, setMessage] = useState('Olá {{name}}! Temos uma oferta especial para você.');
+const Step2 = ({ onNext, onPrev, message, setMessage }: { onNext: () => void, onPrev: () => void, message: string, setMessage: (msg: string) => void }) => {
     
     const insertVariable = (variable: string) => {
         setMessage(prev => `${prev} {{${variable}}}`);
@@ -158,8 +153,7 @@ const Step2 = ({ onNext, onPrev }: { onNext: () => void, onPrev: () => void }) =
     )
 };
 
-const Step3 = ({ onPrev, onSave, audienceCount }: { onPrev: () => void, onSave: (campaign: Omit<Campaign, 'id' | 'sentCount' | 'readCount' | 'createdAt'>) => void, audienceCount: number }) => {
-    const [name, setName] = useState('Promoção de Inverno');
+const Step3 = ({ onPrev, onSave, audienceCount, name, setName }: { onPrev: () => void, onSave: (campaign: Omit<Campaign, 'id' | 'sentCount' | 'readCount' | 'createdAt'>) => void, audienceCount: number, name: string, setName: (name: string) => void }) => {
     const [schedule, setSchedule] = useState<'now' | 'later'>('now');
 
     const handleSave = () => {
@@ -221,7 +215,9 @@ const Step3 = ({ onPrev, onSave, audienceCount }: { onPrev: () => void, onSave: 
 
 export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardProps) {
   const [step, setStep] = useState(1);
-  const [audienceCount, setAudienceCount] = useState(initialCustomers.filter(c => c.phone).length);
+  const [audienceCount, setAudienceCount] = useState(0);
+  const [campaignName, setCampaignName] = useState('Promoção de Inverno');
+  const [message, setMessage] = useState('Olá {{name}}! Temos uma oferta especial para você.');
 
   const totalSteps = 3;
   const progress = (step / totalSteps) * 100;
@@ -231,8 +227,11 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
   
   const handleOpenChange = (open: boolean) => {
     if (!open) {
+        // Reset state on close
         setStep(1);
-        setAudienceCount(initialCustomers.filter(c => c.phone).length);
+        setAudienceCount(0);
+        setCampaignName('Promoção de Inverno');
+        setMessage('Olá {{name}}! Temos uma oferta especial para você.');
     }
     onOpenChange(open);
   }
@@ -250,7 +249,7 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>{titles[step - 1]}</DialogTitle>
           <DialogDescription>{descriptions[step - 1]}</DialogDescription>
@@ -260,8 +259,8 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
 
         <div className="py-4">
           {step === 1 && <Step1 onNext={handleNext} audienceCount={audienceCount} setAudienceCount={setAudienceCount} />}
-          {step === 2 && <Step2 onNext={handleNext} onPrev={handlePrev} />}
-          {step === 3 && <Step3 onPrev={handlePrev} onSave={onSave} audienceCount={audienceCount} />}
+          {step === 2 && <Step2 onNext={handleNext} onPrev={handlePrev} message={message} setMessage={setMessage} />}
+          {step === 3 && <Step3 onPrev={handlePrev} onSave={onSave} audienceCount={audienceCount} name={campaignName} setName={setCampaignName} />}
         </div>
       </DialogContent>
     </Dialog>

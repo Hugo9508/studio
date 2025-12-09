@@ -23,6 +23,6 @@ export function CampaignStatusBadge({ status, className }: CampaignStatusBadgePr
     const config = statusConfig[status] || statusConfig.Draft;
 
     return (
-        <Badge className={cn(config.className, className)}>{config.label}</Badge>
+        <Badge className={cn(config.className, "font-medium", className)}>{config.label}</Badge>
     );
 }

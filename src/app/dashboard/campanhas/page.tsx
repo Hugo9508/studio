@@ -17,9 +17,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { PlusCircle, BarChart2 } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
 import { CampaignWizard } from '@/components/dashboard/campanhas/campaign-wizard';
-import { CampaignStatusBadge, CampaignStatus } from '@/components/dashboard/campanhas/campaign-status-badge';
+import { CampaignStatusBadge, type CampaignStatus } from '@/components/dashboard/campanhas/campaign-status-badge';
 
 
 export interface Campaign {
@@ -42,7 +42,7 @@ const initialCampaigns: Campaign[] = [
 
 const formatDate = (dateString: string) => {
     if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString('pt-BR');
+    return new Date(dateString).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 };
 
 
@@ -54,7 +54,7 @@ export default function CampanhasPage() {
     const newCampaign: Campaign = {
         ...newCampaignData,
         id: `CAMP-${String(campaigns.length + 1).padStart(3, '0')}`,
-        sentCount: 0,
+        sentCount: newCampaignData.status === 'Processing' ? Math.floor(Math.random() * newCampaignData.totalContacts) : 0,
         readCount: 0,
         createdAt: new Date().toISOString(),
     }
