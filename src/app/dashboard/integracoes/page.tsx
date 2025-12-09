@@ -74,7 +74,7 @@ export default function IntegracoesPage() {
         <Card>
             <CardHeader>
                 <CardTitle>Configurar API Evolution</CardTitle>
-                <CardDescription>Configure os detalhes da sua instância para integração com campanhas e clientes.</CardDescription>
+                <CardDescription>Insira os dados da sua instância para ativar a integração com campanhas, clientes e automações.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
                 <div className="space-y-4">
