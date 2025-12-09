@@ -47,6 +47,7 @@ import { KpiCard } from '@/components/dashboard/kpi-card';
 import { Banknote, ShoppingCart, Calendar } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
+import { AddCustomerDialog } from '@/components/dashboard/clientes/add-customer-dialog';
 
 // --- DATA STRUCTURES & MOCK DATA ---
 
@@ -368,6 +369,7 @@ export default function ClientesPage() {
   const [view, setView] = useState<'list' | 'kanban'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [isAddCustomerOpen, setAddCustomerOpen] = useState(false);
 
   const filteredCustomers = customers.filter(
     (c) =>
@@ -387,12 +389,30 @@ export default function ClientesPage() {
     );
   };
 
+  const handleAddCustomer = (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus'>) => {
+    const newCustomer: Customer = {
+      id: `CUST-${String(customers.length + 1).padStart(3, '0')}`,
+      ...newCustomerData,
+      totalSpent: 0,
+      lastPurchase: '',
+      billingStatus: 'Pendente',
+      relationshipStatus: newCustomerData.relationshipStatus || 'Novo Lead',
+    };
+    setCustomers(current => [newCustomer, ...current]);
+  };
+
+
   return (
     <>
       <Customer360Modal 
         customer={selectedCustomer}
         isOpen={!!selectedCustomer}
         onOpenChange={(isOpen) => !isOpen && setSelectedCustomer(null)}
+      />
+       <AddCustomerDialog
+        isOpen={isAddCustomerOpen}
+        onOpenChange={setAddCustomerOpen}
+        onAddCustomer={handleAddCustomer}
       />
       <div className="flex flex-col gap-8">
         <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -404,7 +424,7 @@ export default function ClientesPage() {
               <FileDown className="mr-2" />
               Exportar
             </Button>
-            <Button>
+            <Button onClick={() => setAddCustomerOpen(true)}>
               <PlusCircle className="mr-2" />
               Novo Cliente
             </Button>
