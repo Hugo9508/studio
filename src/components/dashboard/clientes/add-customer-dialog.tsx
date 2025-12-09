@@ -20,13 +20,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { Customer } from '@/app/dashboard/clientes/page';
+import { Textarea } from '@/components/ui/textarea';
 
 type RelationshipStatus = Customer['relationshipStatus'];
 
 interface AddCustomerDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onAddCustomer: (customer: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'>) => void;
+  onAddCustomer: (customer: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'> & { initialNote?: string }) => void;
 }
 
 export function AddCustomerDialog({ isOpen, onOpenChange, onAddCustomer }: AddCustomerDialogProps) {
@@ -34,17 +35,19 @@ export function AddCustomerDialog({ isOpen, onOpenChange, onAddCustomer }: AddCu
   const [email, setEmail] = useState('');
   const [document, setDocument] = useState('');
   const [relationshipStatus, setRelationshipStatus] = useState<RelationshipStatus>('Novo Lead');
+  const [initialNote, setInitialNote] = useState('');
 
   const handleReset = () => {
     setName('');
     setEmail('');
     setDocument('');
     setRelationshipStatus('Novo Lead');
+    setInitialNote('');
   }
 
   const handleSubmit = () => {
     if (name && email && document) {
-      onAddCustomer({ name, email, document, relationshipStatus });
+      onAddCustomer({ name, email, document, relationshipStatus, initialNote });
       onOpenChange(false);
       handleReset();
     } else {
@@ -102,6 +105,18 @@ export function AddCustomerDialog({ isOpen, onOpenChange, onAddCustomer }: AddCu
                     <SelectItem value="Cliente Inativo">Cliente Inativo</SelectItem>
                 </SelectContent>
             </Select>
+          </div>
+          <div className="grid grid-cols-4 items-start gap-4">
+            <Label htmlFor="initialNote" className="text-right pt-2">
+                Nota Inicial
+            </Label>
+            <Textarea
+                id="initialNote"
+                value={initialNote}
+                onChange={e => setInitialNote(e.target.value)}
+                className="col-span-3"
+                placeholder="Ex: Contato feito na feira de negócios..."
+            />
           </div>
         </div>
         <DialogFooter>

@@ -449,15 +449,26 @@ export default function ClientesPage() {
     );
   };
 
-  const handleAddCustomer = (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'>) => {
+  const handleAddCustomer = (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'> & { initialNote?: string }) => {
+    const newNotes: Note[] = [];
+    if (newCustomerData.initialNote && newCustomerData.initialNote.trim() !== '') {
+        newNotes.push({
+            id: `NOTE-${Date.now()}`,
+            date: new Date().toISOString(),
+            text: newCustomerData.initialNote,
+        });
+    }
+
     const newCustomer: Customer = {
       id: `CUST-${String(customers.length + 1).padStart(3, '0')}`,
-      ...newCustomerData,
+      name: newCustomerData.name,
+      email: newCustomerData.email,
+      document: newCustomerData.document,
+      relationshipStatus: newCustomerData.relationshipStatus || 'Novo Lead',
       totalSpent: 0,
       lastPurchase: '',
       billingStatus: 'Pendente',
-      relationshipStatus: newCustomerData.relationshipStatus || 'Novo Lead',
-      notes: [],
+      notes: newNotes,
     };
     setCustomers(current => [newCustomer, ...current]);
   };

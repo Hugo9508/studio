@@ -13,11 +13,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Supplier } from '@/app/dashboard/fornecedores/page';
+import { Textarea } from '@/components/ui/textarea';
 
 interface AddSupplierDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onAddSupplier: (supplier: Omit<Supplier, 'id' | 'totalPaidLast12Months' | 'avgPaymentTerm' | 'paymentStatus' | 'notes'>) => void;
+  onAddSupplier: (supplier: Omit<Supplier, 'id' | 'totalPaidLast12Months' | 'avgPaymentTerm' | 'paymentStatus' | 'notes'> & { initialNote?: string }) => void;
 }
 
 export function AddSupplierDialog({ isOpen, onOpenChange, onAddSupplier }: AddSupplierDialogProps) {
@@ -25,17 +26,19 @@ export function AddSupplierDialog({ isOpen, onOpenChange, onAddSupplier }: AddSu
   const [document, setDocument] = useState('');
   const [defaultPaymentCondition, setDefaultPaymentCondition] = useState('');
   const [bankAccount, setBankAccount] = useState('');
+  const [initialNote, setInitialNote] = useState('');
 
   const handleReset = () => {
     setName('');
     setDocument('');
     setDefaultPaymentCondition('');
     setBankAccount('');
+    setInitialNote('');
   }
 
   const handleSubmit = () => {
     if (name && document) {
-      onAddSupplier({ name, document, defaultPaymentCondition, bankAccount });
+      onAddSupplier({ name, document, defaultPaymentCondition, bankAccount, initialNote });
       onOpenChange(false);
       handleReset();
     } else {
@@ -83,6 +86,18 @@ export function AddSupplierDialog({ isOpen, onOpenChange, onAddSupplier }: AddSu
               Conta Bancária
             </Label>
             <Input id="bankAccount" value={bankAccount} onChange={e => setBankAccount(e.target.value)} className="col-span-3" placeholder="Ag: 0001, C/C: 12345-6"/>
+          </div>
+          <div className="grid grid-cols-4 items-start gap-4">
+            <Label htmlFor="initialNote" className="text-right pt-2">
+                Nota Inicial
+            </Label>
+            <Textarea
+                id="initialNote"
+                value={initialNote}
+                onChange={e => setInitialNote(e.target.value)}
+                className="col-span-3"
+                placeholder="Ex: Negociado desconto de 10% no primeiro pedido..."
+            />
           </div>
         </div>
         <DialogFooter>

@@ -167,14 +167,26 @@ export default function FornecedoresPage() {
     if(supplier) setSelectedSupplier(supplier);
   };
 
-  const handleAddSupplier = (newSupplierData: Omit<Supplier, 'id' | 'totalPaidLast12Months' | 'avgPaymentTerm' | 'paymentStatus' | 'notes'>) => {
+  const handleAddSupplier = (newSupplierData: Omit<Supplier, 'id' | 'totalPaidLast12Months' | 'avgPaymentTerm' | 'paymentStatus' | 'notes'> & { initialNote?: string }) => {
+    const newNotes: Note[] = [];
+    if (newSupplierData.initialNote && newSupplierData.initialNote.trim() !== '') {
+        newNotes.push({
+            id: `NOTE-${Date.now()}`,
+            date: new Date().toISOString(),
+            text: newSupplierData.initialNote,
+        });
+    }
+    
     const newSupplier: Supplier = {
       id: `FORN-${String(suppliers.length + 1).padStart(3, '0')}`,
-      ...newSupplierData,
+      name: newSupplierData.name,
+      document: newSupplierData.document,
+      defaultPaymentCondition: newSupplierData.defaultPaymentCondition,
+      bankAccount: newSupplierData.bankAccount,
       totalPaidLast12Months: 0,
       avgPaymentTerm: 0,
       paymentStatus: 'Em dia',
-      notes: [],
+      notes: newNotes,
     };
     setSuppliers(current => [newSupplier, ...current]);
   };
