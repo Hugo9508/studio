@@ -304,7 +304,7 @@ export default function EstoquePage() {
                                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleQuantityChange(product.id, -1)} disabled={product.quantity === 0}>
                                 <MinusCircle className="h-4 w-4" />
                                 </Button>
-                                <button className="min-w-[3ch] text-center font-medium px-2 py-1 rounded-md hover:bg-muted" onClick={() => setEditingQuantityProduct(product)}>
+                                <button className="min-w-[3ch] text-center font-medium px-2 py-1 rounded-md hover:bg-muted transition-shadow hover:shadow-md" onClick={() => setEditingQuantityProduct(product)}>
                                     {product.quantity.toLocaleString('pt-BR')}
                                 </button>
                                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleQuantityChange(product.id, 1)}>
