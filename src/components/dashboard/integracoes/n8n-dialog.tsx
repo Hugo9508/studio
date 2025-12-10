@@ -28,7 +28,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { PlusCircle, Pencil, Trash2, Send, Loader2, Server } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
