@@ -42,13 +42,10 @@ export default function CampanhasPage() {
 
   const handleAddCampaign = async (newCampaignData: Omit<Campaign, 'id' | 'createdAt' | 'stats' | 'status'>) => {
     if (!campaignWebhookUrl) {
-      // Idealmente, este caso não deveria acontecer se o botão estiver desabilitado,
-      // mas é uma boa prática de segurança.
       alert("Erro: A URL do webhook de campanha não está configurada.");
       return;
     }
 
-    // 1. Cria o objeto da campanha com dados iniciais
     const campaignToAdd: Campaign = {
       ...newCampaignData,
       id: `CAMP-${String(campaigns.length + 1).padStart(3, '0')}`,
@@ -61,51 +58,49 @@ export default function CampanhasPage() {
       }
     };
     
-    // 2. Prepara o payload otimizado para o n8n
-    const n8nPayload = {
-        campaign_id: campaignToAdd.id,
-        config: {
-            instance: "SimplitERP", // Pode ser configurável no futuro
-            min_delay: 5,
-            max_delay: 20
-        },
-        message: {
-            text: campaignToAdd.content.template,
-            media: campaignToAdd.content.mediaUrl
-        },
-        audience: campaignToAdd.audience
-    };
-
-    // 3. Adiciona a nova campanha à lista na UI
+    // Adiciona a campanha à UI imediatamente
     setCampaigns((prev) => [campaignToAdd, ...prev]);
+    setWizardOpen(false); // Fecha o wizard
 
-    // 4. Se a campanha não for agendada, dispara o webhook
+    // Se a campanha não for agendada, dispara o webhook
     if (campaignToAdd.status === 'Processando') {
+        const n8nPayload = {
+            campaign_id: campaignToAdd.id,
+            config: {
+                instance: "SimplitERP",
+                min_delay: 5,
+                max_delay: 20
+            },
+            message: {
+                text: campaignToAdd.content.template,
+                media: campaignToAdd.content.mediaUrl
+            },
+            audience: campaignToAdd.audience
+        };
+
         try {
             const response = await fetch(campaignWebhookUrl, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(n8nPayload),
             });
 
             if (!response.ok) {
                 // Se a chamada falhar, atualiza o status na UI para "Falha"
-                setCampaigns(prev => prev.map(c => c.id === campaignToAdd.id ? {...c, status: 'Falha'} : c));
-                console.error("Falha ao disparar webhook:", await response.text());
-                // Poderia usar um toast para notificar o usuário
+                throw new Error(`Falha no webhook: ${response.statusText}`);
             }
-            // Se for sucesso, o n8n deve começar a processar e depois chamar
-            // o webhook de callback para atualizar as estatísticas.
-            // A barra de progresso será implementada quando o callback for criado.
-
+            // Se for sucesso, o n8n deve começar a processar.
+            // As estatísticas serão atualizadas por um webhook de callback do n8n no futuro.
+            
         } catch (error) {
-            setCampaigns(prev => prev.map(c => c.id === campaignToAdd.id ? {...c, status: 'Falha'} : c));
-            console.error("Erro de rede ao disparar webhook:", error);
+            console.error("Erro ao disparar webhook:", error);
+            // Atualiza o status da campanha para 'Falha' na UI
+            setCampaigns(prev => prev.map(c => 
+                c.id === campaignToAdd.id ? {...c, status: 'Falha'} : c
+            ));
+            // Opcional: notificar o usuário com um toast
         }
     }
-    setWizardOpen(false);
   };
 
   return (
@@ -188,7 +183,7 @@ export default function CampanhasPage() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            {campaign.status === 'Processando' ? (
+                            {campaign.status === 'Processando' || campaign.status === 'Concluída' ? (
                               <>
                                 <Progress value={progress} className="w-40" />
                                 <span className="text-xs text-muted-foreground">
@@ -197,7 +192,7 @@ export default function CampanhasPage() {
                               </>
                             ) : (
                                <span className="text-sm text-muted-foreground">
-                                {campaign.status === 'Agendada' ? `${campaign.stats.total} contatos` : (campaign.status === 'Concluída' ? `${campaign.stats.sent} Enviados | ${campaign.stats.read} Lidos` : 'N/A')}
+                                {campaign.status === 'Agendada' ? `${campaign.stats.total} contatos` : (campaign.status === 'Falha' ? 'Falha no envio' : 'N/A')}
                                </span>
                             )}
                           </div>
