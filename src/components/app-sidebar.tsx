@@ -22,7 +22,6 @@ import {
   LogOut,
   ChevronRight,
   BotMessageSquare,
-  Megaphone,
   Users,
   Truck,
 } from 'lucide-react';
@@ -35,7 +34,6 @@ const navItems = [
   { href: '/dashboard/financeiro', icon: CircleDollarSign, label: 'Financeiro' },
   { href: '/dashboard/fiscal', icon: FileText, label: 'Fiscal' },
   { href: '/dashboard/estoque', icon: Warehouse, label: 'Estoque' },
-  { href: '/dashboard/campanhas', icon: Megaphone, label: 'Campanhas' },
   { href: '/dashboard/clientes', icon: Users, label: 'Clientes' },
   { href: '/dashboard/fornecedores', icon: Truck, label: 'Fornecedores' },
   { href: '/dashboard/integracoes', icon: Plug, label: 'Integrações' },
