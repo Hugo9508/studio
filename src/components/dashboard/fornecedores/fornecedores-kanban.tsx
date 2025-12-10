@@ -4,6 +4,17 @@ import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { Dispatch, SetStateAction } from 'react';
+import { MoreHorizontal } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import type { Supplier } from '@/app/dashboard/fornecedores/page';
 
 // --- TYPES FOR KANBAN ---
 
@@ -85,6 +96,8 @@ interface FornecedoresKanbanProps {
     purchaseOrders: PurchaseOrder[];
     setPurchaseOrders: Dispatch<SetStateAction<PurchaseOrder[]>>;
     onViewDetails: (supplierId: string) => void;
+    onEdit: (supplier: Pick<Supplier, 'id' | 'name'>) => void;
+    onDelete: (supplierId: string) => void;
 }
 
 export const FornecedoresKanban = ({
@@ -94,6 +107,8 @@ export const FornecedoresKanban = ({
     purchaseOrders,
     setPurchaseOrders,
     onViewDetails,
+    onEdit,
+    onDelete,
 }: FornecedoresKanbanProps) => {
   const [draggedItem, setDraggedItem] = useState<string | null>(null);
 
@@ -141,13 +156,32 @@ export const FornecedoresKanban = ({
                   draggable
                   onDragStart={(e) => handleDragStart(e, item.id)}
                   onDragEnd={handleDragEnd}
-                  onClick={() => onViewDetails(item.supplierId)}
                   className={cn(
-                    "cursor-grab hover:bg-card/80",
+                    "cursor-grab hover:bg-card/80 relative",
                     draggedItem === item.id ? "opacity-50" : "opacity-100"
                   )}
                 >
-                  {viewMode === 'pagamentos' ? config.renderCard(item as Payable) : config.renderCard(item as PurchaseOrder)}
+                    <div className="absolute top-1 right-1">
+                        <DropdownMenu onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-7 w-7">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => onViewDetails(item.supplierId)}>Ver Fornecedor</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => onEdit({id: item.supplierId, name: item.supplierName})}>Editar Fornecedor</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="text-red-500" onClick={() => onDelete(item.supplierId)}>
+                              Excluir Fornecedor
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                   <div onClick={() => onViewDetails(item.supplierId)}>
+                    {viewMode === 'pagamentos' ? config.renderCard(item as Payable) : config.renderCard(item as PurchaseOrder)}
+                   </div>
                 </Card>
               ))}
           </div>

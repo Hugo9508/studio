@@ -215,6 +215,16 @@ export default function FornecedoresPage() {
     setSelectedSupplier(prev => updateSupplier(prev));
   };
 
+  const handleEditSupplier = (supplier: Supplier) => {
+    alert(`Editar fornecedor: ${supplier.name}`);
+  };
+
+  const handleDeleteSupplier = (supplierId: string) => {
+    if (window.confirm('Tem certeza que deseja excluir este fornecedor?')) {
+        setSuppliers(prev => prev.filter(s => s.id !== supplierId));
+    }
+  };
+
 
   return (
     <>
@@ -319,7 +329,7 @@ export default function FornecedoresPage() {
                         {formatCurrency(supplier.totalPaidLast12Months)}
                         </TableCell>
                         <TableCell className="text-right">
-                        <DropdownMenu>
+                          <DropdownMenu onClick={(e) => e.stopPropagation()}>
                             <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon">
                                 <MoreHorizontal className="h-4 w-4" />
@@ -328,9 +338,9 @@ export default function FornecedoresPage() {
                             <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Ações</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => handleViewDetails(supplier.id)}>Ver Detalhes</DropdownMenuItem>
-                            <DropdownMenuItem>Editar</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleEditSupplier(supplier)}>Editar</DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-red-500">
+                            <DropdownMenuItem className="text-red-500" onClick={() => handleDeleteSupplier(supplier.id)}>
                                 Excluir Fornecedor
                             </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -348,6 +358,8 @@ export default function FornecedoresPage() {
                     purchaseOrders={purchaseOrders}
                     setPurchaseOrders={setPurchaseOrders}
                     onViewDetails={handleViewDetails}
+                    onEdit={handleEditSupplier}
+                    onDelete={handleDeleteSupplier}
                 />
             )}
             </CardContent>

@@ -78,9 +78,13 @@ const BillingStatusBadge = ({ status }: { status: BillingStatus }) => {
 const CustomerTable = ({
   customers,
   onViewDetails,
+  onEdit,
+  onDelete,
 }: {
   customers: Customer[];
   onViewDetails: (customer: Customer) => void;
+  onEdit: (customer: Customer) => void;
+  onDelete: (customerId: string) => void;
 }) => (
   <Table>
     <TableHeader>
@@ -123,7 +127,7 @@ const CustomerTable = ({
             {formatCurrency(customer.totalSpent)}
           </TableCell>
           <TableCell className="text-right">
-            <DropdownMenu>
+            <DropdownMenu onOpenChange={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon">
                   <MoreHorizontal className="h-4 w-4" />
@@ -132,9 +136,9 @@ const CustomerTable = ({
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Ações</DropdownMenuLabel>
                 <DropdownMenuItem onClick={() => onViewDetails(customer)}>Ver Detalhes</DropdownMenuItem>
-                <DropdownMenuItem>Editar</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onEdit(customer)}>Editar</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-red-500">
+                <DropdownMenuItem className="text-red-500" onClick={() => onDelete(customer.id)}>
                   Excluir Cliente
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -150,10 +154,14 @@ const CustomerKanban = ({
   customers,
   onViewDetails,
   onDrop,
+  onEdit,
+  onDelete,
 }: {
   customers: Customer[];
   onViewDetails: (customer: Customer) => void;
   onDrop: (customerId: string, newStatus: RelationshipStatus) => void;
+  onEdit: (customer: Customer) => void;
+  onDelete: (customerId: string) => void;
 }) => {
   const [draggedItem, setDraggedItem] = useState<string | null>(null);
 
@@ -195,20 +203,37 @@ const CustomerKanban = ({
                   draggable
                   onDragStart={(e) => handleDragStart(e, customer.id)}
                   onDragEnd={handleDragEnd}
-                  onClick={() => onViewDetails(customer)}
                   className={cn(
                     "cursor-grab hover:bg-card/80",
                     draggedItem === customer.id ? "opacity-50" : "opacity-100"
                   )}
                 >
-                  <CardHeader className="p-4">
-                    <CardTitle className="text-base flex items-center justify-between">
+                  <CardHeader className="p-4 relative">
+                    <div className="absolute top-2 right-2">
+                       <DropdownMenu onClick={(e) => e.stopPropagation()}>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-6 w-6">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => onViewDetails(customer)}>Ver Detalhes</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => onEdit(customer)}>Editar</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="text-red-500" onClick={() => onDelete(customer.id)}>
+                              Excluir Cliente
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                    <CardTitle className="text-base flex items-center justify-between pr-8" onClick={() => onViewDetails(customer)}>
                       <span>{customer.name}</span>
                       {customer.billingStatus === 'Atrasado' && (
                           <div className="w-3 h-3 bg-red-500 rounded-full" title="Cobrança Pendente"></div>
                       )}
                     </CardTitle>
-                    <CardDescription>{customer.document}</CardDescription>
+                    <CardDescription onClick={() => onViewDetails(customer)}>{customer.document}</CardDescription>
                   </CardHeader>
                 </Card>
               ))}
@@ -246,27 +271,14 @@ export default function ClientesPage() {
     );
   };
 
-  const handleAddCustomer = (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'> & { initialNote?: string }) => {
-    const newNotes: Note[] = [];
-    if (newCustomerData.initialNote && newCustomerData.initialNote.trim() !== '') {
-        newNotes.push({
-            id: `NOTE-${Date.now()}`,
-            date: new Date().toISOString(),
-            text: newCustomerData.initialNote,
-        });
-    }
-
+  const handleAddCustomer = (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'>) => {
     const newCustomer: Customer = {
       id: `CUST-${String(customers.length + 1).padStart(3, '0')}`,
-      name: newCustomerData.name,
-      email: newCustomerData.email,
-      phone: newCustomerData.phone,
-      document: newCustomerData.document,
-      relationshipStatus: newCustomerData.relationshipStatus || 'Novo Lead',
       totalSpent: 0,
       lastPurchase: '',
       billingStatus: 'Pendente',
-      notes: newNotes,
+      notes: [],
+      ...newCustomerData,
     };
     setCustomers(current => [newCustomer, ...current]);
   };
@@ -293,6 +305,17 @@ export default function ClientesPage() {
     );
 
     setSelectedCustomer(prev => updateCustomer(prev));
+  };
+  
+  const handleEditCustomer = (customer: Customer) => {
+    // TODO: Implement edit functionality, e.g., open a dialog
+    alert(`Editar cliente: ${customer.name}`);
+  };
+
+  const handleDeleteCustomer = (customerId: string) => {
+    if (window.confirm('Tem certeza que deseja excluir este cliente?')) {
+        setCustomers(prev => prev.filter(c => c.id !== customerId));
+    }
   };
 
 
@@ -360,9 +383,20 @@ export default function ClientesPage() {
           </CardHeader>
           <CardContent>
             {view === 'list' ? (
-              <CustomerTable customers={filteredCustomers} onViewDetails={handleViewDetails} />
+              <CustomerTable 
+                customers={filteredCustomers} 
+                onViewDetails={handleViewDetails}
+                onEdit={handleEditCustomer}
+                onDelete={handleDeleteCustomer}
+              />
             ) : (
-              <CustomerKanban customers={filteredCustomers} onViewDetails={handleViewDetails} onDrop={handleDrop} />
+              <CustomerKanban 
+                customers={filteredCustomers} 
+                onViewDetails={handleViewDetails} 
+                onDrop={handleDrop}
+                onEdit={handleEditCustomer}
+                onDelete={handleDeleteCustomer}
+              />
             )}
           </CardContent>
         </Card>
