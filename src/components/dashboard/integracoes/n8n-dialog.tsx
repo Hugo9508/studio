@@ -28,12 +28,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { PlusCircle, Pencil, Trash2, Send, Loader2, Server, Save, Webhook as WebhookIcon } from 'lucide-react';
+import { PlusCircle, Pencil, Trash2, Send, Loader2, Server, Webhook as WebhookIcon, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { Separator } from '@/components/ui/separator';
 import { useN8n } from '@/hooks/use-n8n';
-
+import { Switch } from '@/components/ui/switch';
 
 export interface Webhook {
   id: string;
@@ -59,25 +58,19 @@ const LogStatusBadge = ({ status }: { status: LogEntry['status'] }) => {
 
 
 export function N8nDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void; }) {
-  // Use the global state from the hook
   const { webhooks, setWebhooks, campaignWebhookUrl, setCampaignWebhookUrl } = useN8n();
-  const [localCampaignUrl, setLocalCampaignUrl] = useState(campaignWebhookUrl);
-
+  
   const [editingWebhook, setEditingWebhook] = useState<Webhook | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [method, setMethod] = useState<'GET' | 'POST'>('POST');
+  const [isCampaignWebhook, setIsCampaignWebhook] = useState(false);
 
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [isTestingId, setIsTestingId] = useState<string | null>(null);
   const { toast } = useToast();
-
-  useEffect(() => {
-    // Sync local state if the global state changes from elsewhere
-    setLocalCampaignUrl(campaignWebhookUrl);
-  }, [campaignWebhookUrl]);
 
   useEffect(() => {
     if (!isFormOpen) {
@@ -85,6 +78,7 @@ export function N8nDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenCha
       setName('');
       setUrl('');
       setMethod('POST');
+      setIsCampaignWebhook(false);
     }
   }, [isFormOpen]);
 
@@ -93,47 +87,55 @@ export function N8nDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenCha
       setName(editingWebhook.name);
       setUrl(editingWebhook.url);
       setMethod(editingWebhook.method);
+      setIsCampaignWebhook(editingWebhook.url === campaignWebhookUrl);
       setIsFormOpen(true);
     }
-  }, [editingWebhook]);
+  }, [editingWebhook, campaignWebhookUrl]);
 
   const addLog = (message: string, status: LogEntry['status']) => {
     setLogs(prev => [{ date: new Date().toISOString(), message, status }, ...prev]);
   };
-
-  const handleSaveCampaignWebhook = () => {
-    setCampaignWebhookUrl(localCampaignUrl);
-    toast({
-      title: 'Configuração Salva',
-      description: 'A URL do webhook de campanhas foi atualizada.',
-    });
-    addLog('Webhook de campanha salvo.', 'Sucesso');
-  }
-
+  
   const handleSave = () => {
     if (!name || !url) {
       toast({ variant: 'destructive', title: 'Erro', description: 'Nome e URL são obrigatórios.' });
       return;
     }
+    
+    let savedWebhook: Webhook;
 
     if (editingWebhook) {
       // Edit
-      setWebhooks(webhooks.map(wh => wh.id === editingWebhook.id ? { ...wh, name, url, method } : wh));
+      savedWebhook = { ...editingWebhook, name, url, method };
+      setWebhooks(webhooks.map(wh => wh.id === editingWebhook.id ? savedWebhook : wh));
       addLog(`Webhook '${name}' atualizado.`, 'Info');
     } else {
       // Add
-      const newWebhook: Webhook = { id: `wh-${Date.now()}`, name, url, method };
-      setWebhooks([...webhooks, newWebhook]);
+      savedWebhook = { id: `wh-${Date.now()}`, name, url, method };
+      setWebhooks([...webhooks, savedWebhook]);
       addLog(`Webhook '${name}' adicionado.`, 'Info');
     }
+
+    if (isCampaignWebhook) {
+        setCampaignWebhookUrl(savedWebhook.url);
+        addLog(`'${savedWebhook.name}' foi definido como o webhook de campanhas.`, 'Sucesso');
+    } else if (campaignWebhookUrl === editingWebhook?.url) {
+        // If it was the campaign webhook and now it's not
+        setCampaignWebhookUrl('');
+        addLog(`Webhook de campanhas foi desmarcado.`, 'Info');
+    }
+
     setIsFormOpen(false);
   };
 
   const handleDelete = (id: string) => {
     if (window.confirm('Tem certeza que deseja apagar este webhook?')) {
         const whToDelete = webhooks.find(wh => wh.id === id);
-        setWebhooks(webhooks.filter(wh => wh.id !== id));
         if (whToDelete) {
+            if(whToDelete.url === campaignWebhookUrl) {
+                setCampaignWebhookUrl('');
+            }
+            setWebhooks(webhooks.filter(wh => wh.id !== id));
             addLog(`Webhook '${whToDelete.name}' apagado.`, 'Info');
         }
     }
@@ -169,38 +171,19 @@ export function N8nDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenCha
         <DialogHeader>
           <DialogTitle>Gerenciar Webhooks n8n</DialogTitle>
           <DialogDescription>
-            Adicione, edite e teste seus webhooks para automações.
+            Adicione, edite, teste e gerencie seus webhooks para automações.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
-            {/* Seção dedicada ao webhook de campanha */}
-            <div className="p-4 border rounded-lg bg-muted/50">
-                <h3 className="text-lg font-medium mb-2 flex items-center gap-2"><WebhookIcon /> Webhook Principal de Campanhas</h3>
-                <p className="text-sm text-muted-foreground mb-4">Esta é a URL para a qual o sistema enviará os dados para iniciar uma nova campanha.</p>
-                <div className="flex gap-2 items-center">
-                    <Label htmlFor="campaign-webhook-url" className="sr-only">URL do Webhook de Campanhas</Label>
-                    <Input 
-                        id="campaign-webhook-url"
-                        placeholder="Insira a URL do workflow de campanhas do n8n"
-                        value={localCampaignUrl}
-                        onChange={(e) => setLocalCampaignUrl(e.target.value)}
-                    />
-                    <Button onClick={handleSaveCampaignWebhook}><Save className="mr-2"/> Salvar</Button>
-                </div>
-            </div>
-            
-            <Separator />
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
             {/* Coluna da Lista e Logs */}
             <div className="space-y-6">
                 <div>
                 <div className='flex justify-between items-center mb-2'>
-                    <h3 className="text-lg font-medium">Webhooks Genéricos</h3>
+                    <h3 className="text-lg font-medium">Webhooks Cadastrados</h3>
                     <Button size="sm" onClick={() => { setEditingWebhook(null); setIsFormOpen(true); }}>
                     <PlusCircle className="mr-2" />
-                    Adicionar
+                    Adicionar Webhook
                     </Button>
                 </div>
                 <div className="border rounded-lg max-h-60 overflow-y-auto">
@@ -212,10 +195,19 @@ export function N8nDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenCha
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {webhooks.map((wh) => (
+                        {webhooks.length === 0 ? (
+                             <TableRow>
+                                <TableCell colSpan={2} className="h-24 text-center text-muted-foreground">
+                                    Nenhum webhook cadastrado.
+                                </TableCell>
+                            </TableRow>
+                        ) : webhooks.map((wh) => (
                             <TableRow key={wh.id}>
                             <TableCell>
-                                <div className='font-medium'>{wh.name}</div>
+                                <div className='font-medium flex items-center gap-2'>
+                                    {wh.url === campaignWebhookUrl && <Star className="h-4 w-4 text-yellow-500 fill-yellow-400" title="Webhook de Campanhas"/>}
+                                    <span>{wh.name}</span>
+                                </div>
                                 <div className='text-xs text-muted-foreground'>{wh.method} - {wh.url}</div>
                             </TableCell>
                             <TableCell className="text-right">
@@ -240,13 +232,19 @@ export function N8nDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenCha
                     <div className='border rounded-lg max-h-40 overflow-y-auto'>
                         <Table>
                             <TableBody>
-                                {logs.map((log, index) => (
-                                    <TableRow key={index}>
-                                        <TableCell className='text-xs text-muted-foreground w-[120px]'>{new Date(log.date).toLocaleTimeString('pt-BR')}</TableCell>
-                                        <TableCell className='text-xs'>{log.message}</TableCell>
-                                        <TableCell className='text-right w-[80px]'><LogStatusBadge status={log.status} /></TableCell>
-                                    </TableRow>
-                                ))}
+                            {logs.length === 0 ? (
+                                 <TableRow>
+                                    <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                                        Nenhuma atividade registrada.
+                                    </TableCell>
+                                </TableRow>
+                            ) : logs.map((log, index) => (
+                                <TableRow key={index}>
+                                    <TableCell className='text-xs text-muted-foreground w-[120px]'>{new Date(log.date).toLocaleTimeString('pt-BR')}</TableCell>
+                                    <TableCell className='text-xs'>{log.message}</TableCell>
+                                    <TableCell className='text-right w-[80px]'><LogStatusBadge status={log.status} /></TableCell>
+                                </TableRow>
+                            ))}
                             </TableBody>
                         </Table>
                     </div>
@@ -258,38 +256,49 @@ export function N8nDialog({ isOpen, onOpenChange }: { isOpen: boolean; onOpenCha
                 <h3 className="text-lg font-medium mb-4">{editingWebhook ? 'Editar Webhook' : 'Adicionar Novo Webhook'}</h3>
                 <div className={cn("space-y-4", !isFormOpen && "hidden")}>
                     <div className="space-y-2">
-                    <Label htmlFor="webhookName">Nome</Label>
-                    <Input id="webhookName" value={name} onChange={e => setName(e.target.value)} placeholder="Ex: Notificar Venda" />
+                        <Label htmlFor="webhookName">Nome</Label>
+                        <Input id="webhookName" value={name} onChange={e => setName(e.target.value)} placeholder="Ex: Notificar Venda" />
                     </div>
                     <div className="space-y-2">
-                    <Label htmlFor="webhookUrl">URL</Label>
-                    <Input id="webhookUrl" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://n8n.seuservidor.com/..." />
+                        <Label htmlFor="webhookUrl">URL</Label>
+                        <Input id="webhookUrl" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://n8n.seuservidor.com/..." />
                     </div>
                     <div className="space-y-2">
-                    <Label htmlFor="webhookMethod">Método</Label>
-                    <Select value={method} onValueChange={(v: 'GET' | 'POST') => setMethod(v)}>
-                        <SelectTrigger id="webhookMethod">
-                        <SelectValue placeholder="Selecione o método" />
-                        </SelectTrigger>
-                        <SelectContent>
-                        <SelectItem value="POST">POST</SelectItem>
-                        <SelectItem value="GET">GET</SelectItem>
-                        </SelectContent>
-                    </Select>
+                        <Label htmlFor="webhookMethod">Método</Label>
+                        <Select value={method} onValueChange={(v: 'GET' | 'POST') => setMethod(v)}>
+                            <SelectTrigger id="webhookMethod">
+                                <SelectValue placeholder="Selecione o método" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="POST">POST</SelectItem>
+                                <SelectItem value="GET">GET</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="flex items-center space-x-2 rounded-md border p-3 mt-4">
+                        <Star className="h-5 w-5 text-yellow-500"/>
+                        <div className="flex-1">
+                            <Label htmlFor="campaign-switch">Webhook Principal de Campanhas</Label>
+                            <p className="text-xs text-muted-foreground">Define este como o destino para o disparo de campanhas.</p>
+                        </div>
+                        <Switch
+                            id="campaign-switch"
+                            checked={isCampaignWebhook}
+                            onCheckedChange={setIsCampaignWebhook}
+                        />
                     </div>
                     <div className="flex justify-end gap-2 pt-4">
-                    <Button variant="outline" onClick={() => setIsFormOpen(false)}>Cancelar</Button>
-                    <Button onClick={handleSave}>Salvar</Button>
+                        <Button variant="outline" onClick={() => setIsFormOpen(false)}>Cancelar</Button>
+                        <Button onClick={handleSave}>Salvar</Button>
                     </div>
                 </div>
                 
                 {!isFormOpen && (
                     <div className='flex flex-col items-center justify-center text-center text-muted-foreground h-full bg-muted/50 rounded-lg p-8'>
-                        <Server className='h-10 w-10 mb-4'/>
+                        <WebhookIcon className='h-10 w-10 mb-4'/>
                         <p className='font-semibold'>Selecione um webhook para editar ou clique em "Adicionar".</p>
                     </div>
                 )}
-            </div>
             </div>
         </div>
         <DialogFooter>
