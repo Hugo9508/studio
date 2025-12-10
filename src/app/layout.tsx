@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { N8nProvider } from "@/hooks/use-n8n";
 
 export const metadata: Metadata = {
   title: "Simplit ERP",
@@ -24,10 +25,12 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <SidebarProvider>
-          {children}
-        </SidebarProvider>
-        <Toaster />
+        <N8nProvider>
+            <SidebarProvider>
+            {children}
+            </SidebarProvider>
+            <Toaster />
+        </N8nProvider>
       </body>
     </html>
   );

@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, ArrowRight, Send, Users, MessageSquare } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { initialCustomers, type Customer } from '@/lib/mock-data/customers';
+import { initialCustomers } from '@/lib/mock-data/customers';
 import type { Campaign } from '@/lib/types';
 
 interface CampaignWizardProps {
@@ -51,6 +51,7 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
   const [campaignName, setCampaignName] = useState('');
   const [selectedCustomerIds, setSelectedCustomerIds] = useState<string[]>([]);
   const [message, setMessage] = useState('Olá {{name}}! Temos uma novidade para você.');
+  const [mediaUrl, setMediaUrl] = useState('');
   const [sendOption, setSendOption] = useState<'now' | 'schedule'>('now');
   const [scheduledAt, setScheduledAt] = useState('');
   
@@ -65,6 +66,7 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
     setCampaignName('');
     setSelectedCustomerIds([]);
     setMessage('Olá {{name}}! Temos uma novidade para você.');
+    setMediaUrl('');
     setSendOption('now');
     setScheduledAt('');
   };
@@ -85,13 +87,21 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
   };
 
   const handleSaveCampaign = () => {
-    const audience = selectedCustomers.map(c => ({ phone: c.phone, vars: { name: c.name.split(' ')[0] } }));
+    // Formata a audiência para o payload do n8n
+    const audience = selectedCustomers.map(c => ({
+        phone: c.phone,
+        vars: {
+            name: c.name.split(' ')[0], // Envia apenas o primeiro nome
+            // Adicione outras variáveis aqui se necessário
+        }
+    }));
 
     const newCampaign: Omit<Campaign, 'id' | 'createdAt' | 'stats' | 'status'> = {
       name: campaignName,
       audience: audience,
       content: {
         template: message,
+        mediaUrl: mediaUrl || undefined,
       },
       scheduledAt: sendOption === 'schedule' ? scheduledAt : undefined,
     };
@@ -177,15 +187,16 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
                         </div>
                     </div>
                      <div className="space-y-2">
-                        <Label>Mídia (Opcional)</Label>
-                        <Input type="file" />
-                         <p className="text-xs text-muted-foreground">Anexe uma imagem, áudio ou PDF.</p>
+                        <Label htmlFor="mediaUrl">URL da Mídia (Opcional)</Label>
+                        <Input id="mediaUrl" value={mediaUrl} onChange={(e) => setMediaUrl(e.target.value)} placeholder="https://servidor.com/imagem.jpg" />
+                         <p className="text-xs text-muted-foreground">Anexe uma imagem, áudio ou PDF a partir de uma URL pública.</p>
                     </div>
                 </div>
                 {/* Preview */}
                 <div className="rounded-lg bg-muted p-4 space-y-4">
                     <p className="text-sm font-semibold">Preview (WhatsApp)</p>
                     <div className="bg-white rounded-lg p-3 text-sm shadow-sm max-w-sm ml-auto text-black">
+                        {mediaUrl && <img src={mediaUrl} alt="Preview da mídia" className="rounded-md mb-2" />}
                         {message.replace('{{name}}', selectedCustomers[0]?.name.split(' ')[0] || 'Cliente')}
                     </div>
                 </div>
@@ -215,6 +226,7 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
                  <div className="p-4 border rounded-lg space-y-2">
                     <h4 className="font-semibold flex items-center gap-2"><MessageSquare className="text-primary"/> Mensagem</h4>
                     <p className="text-sm bg-muted p-3 rounded-md">{message}</p>
+                    {mediaUrl && <p className="text-sm">Mídia anexada: <a href={mediaUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline">{mediaUrl}</a></p>}
                 </div>
                  <div className="p-4 border rounded-lg space-y-4">
                     <h4 className="font-semibold flex items-center gap-2"><Send className="text-primary"/> Opções de Envio</h4>
