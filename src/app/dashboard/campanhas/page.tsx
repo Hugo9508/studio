@@ -37,9 +37,38 @@ export default function CampanhasPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [isWizardOpen, setWizardOpen] = useState(false);
 
+  // Simula o processamento assíncrono de uma campanha pelo n8n
+  const simulateN8nProcessing = (campaignId: string) => {
+    const processingInterval = setInterval(() => {
+      setCampaigns(prev => prev.map(c => {
+        // Encontra a campanha e atualiza seu progresso
+        if (c.id === campaignId && c.status === 'Processando' && c.stats.sent < c.stats.total) {
+          const sentInBatch = Math.floor(Math.random() * (c.stats.total / 10)) + 1;
+          const newSent = c.stats.sent + sentInBatch;
+          const sent = Math.min(newSent, c.stats.total);
+          // Simula uma taxa de leitura entre 30% e 80%
+          const read = Math.floor(sent * (Math.random() * (0.8 - 0.3) + 0.3)); 
+
+          const isComplete = sent === c.stats.total;
+
+          if (isComplete) {
+            clearInterval(processingInterval); // Para a simulação quando concluído
+          }
+
+          return {
+            ...c,
+            stats: { ...c.stats, sent, read },
+            status: isComplete ? 'Concluída' : 'Processando',
+          };
+        }
+        return c;
+      }));
+    }, 2000); // A cada 2 segundos, simula um lote de envios
+  };
+
+
   const handleAddCampaign = (newCampaignData: Omit<Campaign, 'id' | 'createdAt' | 'stats' | 'status'>) => {
-    
-    // Simulate backend processing
+    // 1. Cria o objeto da campanha com dados iniciais
     const campaignToAdd: Campaign = {
       ...newCampaignData,
       id: `CAMP-${String(campaigns.length + 1).padStart(3, '0')}`,
@@ -52,28 +81,12 @@ export default function CampanhasPage() {
       }
     };
 
+    // 2. Adiciona a nova campanha à lista na UI
     setCampaigns((prev) => [campaignToAdd, ...prev]);
 
-    // Simulate n8n processing queue for non-scheduled campaigns
-    if (!campaignToAdd.scheduledAt) {
-      const interval = setInterval(() => {
-        setCampaigns(prev => prev.map(c => {
-          if (c.id === campaignToAdd.id && c.stats.sent < c.stats.total) {
-            const newSent = c.stats.sent + Math.floor(Math.random() * (c.stats.total / 10)) + 1;
-            const sent = Math.min(newSent, c.stats.total);
-            const read = Math.floor(sent * (Math.random() * (0.8 - 0.3) + 0.3)); // Simulate 30-80% read rate
-
-            return {
-              ...c,
-              stats: { ...c.stats, sent, read },
-              status: sent === c.stats.total ? 'Concluída' : 'Processando',
-            };
-          }
-          return c;
-        }));
-      }, 2000);
-
-      setTimeout(() => clearInterval(interval), 2000 * 15);
+    // 3. Se a campanha não for agendada, inicia a simulação do processamento (que seria o trabalho do n8n)
+    if (campaignToAdd.status === 'Processando') {
+      simulateN8nProcessing(campaignToAdd.id);
     }
   };
 
