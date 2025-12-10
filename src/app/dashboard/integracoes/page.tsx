@@ -103,7 +103,7 @@ const LogStatusBadge = ({ status }: { status: string }) => {
     'Falha': 'bg-red-100 text-red-800 border-red-200',
     'Atraso': 'bg-yellow-100 text-yellow-800 border-yellow-200',
   };
-  return <Badge className={cn('text-xs', variants[status])}>{status}</Badge>;
+  return <Badge className={cn('text-xs whitespace-nowrap', variants[status])}>{status}</Badge>;
 };
 
 const payloadExample = `{
@@ -248,28 +248,36 @@ export default function IntegracoesPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Evento</TableHead>
-                    <TableHead>Sistema</TableHead>
-                    <TableHead>Data</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {logs.map((log, index) => (
-                    <TableRow key={index}>
-                      <TableCell className="font-medium">{log.event}</TableCell>
-                      <TableCell>{log.system}</TableCell>
-                      <TableCell>{log.date}</TableCell>
-                      <TableCell>
-                        <LogStatusBadge status={log.status} />
-                      </TableCell>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Evento</TableHead>
+                      <TableHead className="hidden sm:table-cell">Sistema</TableHead>
+                      <TableHead className="hidden md:table-cell">Data</TableHead>
+                      <TableHead>Status</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {logs.map((log, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="font-medium">
+                          <div className="flex flex-col">
+                            <span>{log.event}</span>
+                            <span className="text-xs text-muted-foreground sm:hidden">{log.system}</span>
+                            <span className="text-xs text-muted-foreground md:hidden">{log.date}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell">{log.system}</TableCell>
+                        <TableCell className="hidden md:table-cell">{log.date}</TableCell>
+                        <TableCell>
+                          <LogStatusBadge status={log.status} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </section>

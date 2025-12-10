@@ -40,6 +40,7 @@ import { Badge } from '@/components/ui/badge';
 import { AddSupplierDialog } from '@/components/dashboard/fornecedores/add-supplier-dialog';
 import { Supplier360Modal } from '@/components/dashboard/fornecedores/supplier-360-modal';
 import { FornecedoresKanban, type Payable, type PurchaseOrder } from '@/components/dashboard/fornecedores/fornecedores-kanban';
+import { cn } from '@/lib/utils';
 
 // --- DATA STRUCTURES & MOCK DATA ---
 
@@ -139,7 +140,7 @@ const PaymentStatusBadge = ({ status }: { status: PaymentStatus }) => {
     Atrasado: 'bg-red-100 text-red-800 border-red-200',
     Negociando: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   };
-  return <Badge className={variants[status]}>{status}</Badge>;
+  return <Badge className={cn("whitespace-nowrap", variants[status])}>{status}</Badge>;
 };
 
 // --- MAIN PAGE COMPONENT ---
@@ -247,7 +248,7 @@ export default function FornecedoresPage() {
           <div className="flex items-center gap-2">
             <Button variant="outline">
               <FileUp className="mr-2" />
-              Importar NF-e XML
+              Importar NF-e
             </Button>
             <Button onClick={() => setAddSupplierOpen(true)}>
               <PlusCircle className="mr-2" />
@@ -268,7 +269,7 @@ export default function FornecedoresPage() {
                         onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
-                     <div className="flex items-center gap-2">
+                     <div className="flex items-center gap-2 flex-wrap">
                         <Button
                           variant={view === 'list' ? 'default' : 'outline'}
                           size="sm"
@@ -283,7 +284,7 @@ export default function FornecedoresPage() {
                           onClick={() => { setView('kanban'); setKanbanView('pagamentos'); }}
                         >
                           <CreditCard className="mr-2" />
-                          Kanban de Pagamentos
+                          Pagamentos
                         </Button>
                         <Button
                           variant={view === 'kanban' && kanbanView === 'compras' ? 'default' : 'outline'}
@@ -291,20 +292,21 @@ export default function FornecedoresPage() {
                           onClick={() => { setView('kanban'); setKanbanView('compras'); }}
                         >
                           <ShoppingCart className="mr-2" />
-                          Kanban de Compras
+                          Compras
                         </Button>
                     </div>
                 </div>
             </CardHeader>
             <CardContent>
             {view === 'list' ? (
+                <div className="overflow-x-auto">
                 <Table>
                 <TableHeader>
                     <TableRow>
                     <TableHead>Fornecedor</TableHead>
-                    <TableHead>Status Pagamento</TableHead>
-                    <TableHead className="text-right">Prazo Médio Pagto.</TableHead>
-                    <TableHead className="text-right">Total Pago (12m)</TableHead>
+                    <TableHead className="hidden md:table-cell">Status Pagamento</TableHead>
+                    <TableHead className="text-right hidden sm:table-cell">Prazo Médio</TableHead>
+                    <TableHead className="text-right hidden lg:table-cell">Total Pago (12m)</TableHead>
                     <TableHead>
                         <span className="sr-only">Ações</span>
                     </TableHead>
@@ -318,14 +320,17 @@ export default function FornecedoresPage() {
                         <div className="text-xs text-muted-foreground">
                             {supplier.document}
                         </div>
+                        <div className="text-xs text-muted-foreground md:hidden mt-1">
+                            <PaymentStatusBadge status={supplier.paymentStatus} />
+                        </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="hidden md:table-cell">
                         <PaymentStatusBadge status={supplier.paymentStatus} />
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right hidden sm:table-cell">
                         {supplier.avgPaymentTerm} dias
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right hidden lg:table-cell">
                         {formatCurrency(supplier.totalPaidLast12Months)}
                         </TableCell>
                         <TableCell className="text-right">
@@ -350,6 +355,7 @@ export default function FornecedoresPage() {
                     ))}
                 </TableBody>
                 </Table>
+                </div>
             ) : (
                 <FornecedoresKanban 
                     viewMode={kanbanView}

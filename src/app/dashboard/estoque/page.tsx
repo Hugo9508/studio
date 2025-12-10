@@ -116,7 +116,7 @@ const StatusBadge = ({ product }: { product: Product }) => {
     'Sem Estoque': 'bg-red-100 text-red-800 border-red-200',
     'N/A': 'bg-gray-100 text-gray-800 border-gray-200',
   };
-  return <Badge className={cn('text-xs', variants[status])}>{status}</Badge>;
+  return <Badge className={cn('text-xs whitespace-nowrap', variants[status])}>{status}</Badge>;
 };
 
 export default function EstoquePage() {
@@ -208,10 +208,10 @@ export default function EstoquePage() {
             Controle de Estoque
             </h1>
             <div className="flex items-center gap-2">
-            <Button variant="outline">Importar/Exportar</Button>
+            <Button variant="outline">Importar</Button>
             <Button onClick={() => setAddOpen(true)}>
                 <FilePlus className="mr-2" />
-                Adicionar Produto
+                Adicionar
             </Button>
             </div>
         </header>
@@ -255,7 +255,7 @@ export default function EstoquePage() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
                 </div>
-                <div className="flex items-center gap-2 overflow-x-auto pb-2">
+                <div className="flex items-center gap-2 overflow-x-auto pb-2 self-start sm:self-center">
                     <Button variant={filter === 'Todos' ? 'default' : 'outline'} size="sm" onClick={() => setFilter('Todos')}>Todos</Button>
                     <Button variant={filter === 'Em Estoque' ? 'default' : 'outline'} size="sm" onClick={() => setFilter('Em Estoque')}>Em Estoque</Button>
                     <Button variant={filter === 'Baixo Estoque' ? 'default' : 'outline'} size="sm" onClick={() => setFilter('Baixo Estoque')}>Baixo Estoque</Button>
@@ -266,12 +266,12 @@ export default function EstoquePage() {
                 <Table>
                 <TableHeader>
                     <TableRow>
-                    <TableHead>SKU</TableHead>
+                    <TableHead className="w-[140px]">SKU</TableHead>
                     <TableHead>Produto</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-center">Quantidade</TableHead>
-                    <TableHead className="text-right">Preço Unitário</TableHead>
-                    <TableHead className="text-right">Valor em Estoque</TableHead>
+                    <TableHead className="text-center hidden sm:table-cell">Quantidade</TableHead>
+                    <TableHead className="text-right hidden md:table-cell">Preço Unit.</TableHead>
+                    <TableHead className="text-right hidden lg:table-cell">Valor em Estoque</TableHead>
                     <TableHead>
                         <span className="sr-only">Ações</span>
                     </TableHead>
@@ -283,22 +283,29 @@ export default function EstoquePage() {
                         <TableRow key={product.id}>
                         <TableCell className="font-medium">
                            <div className="flex items-center gap-2">
-                            <span>{product.id}</span>
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-6 w-6 text-muted-foreground hover:text-foreground"
+                                className="h-6 w-6 text-muted-foreground hover:text-foreground -ml-2"
                                 onClick={() => setConfiguringThresholdProduct(product)}
                             >
                                 <Settings className="h-4 w-4" />
                             </Button>
+                             <span>{product.id}</span>
                            </div>
                         </TableCell>
-                        <TableCell>{product.name}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <span>{product.name}</span>
+                            <span className="sm:hidden text-xs text-muted-foreground">
+                              {product.quantity >= 0 ? `${product.quantity.toLocaleString('pt-BR')} un.` : 'N/A'}
+                            </span>
+                          </div>
+                        </TableCell>
                         <TableCell>
                             <StatusBadge product={product} />
                         </TableCell>
-                        <TableCell className="text-center">
+                        <TableCell className="text-center hidden sm:table-cell">
                             {product.quantity >= 0 ? (
                             <div className="flex items-center justify-center gap-2">
                                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleQuantityChange(product.id, -1)} disabled={product.quantity === 0}>
@@ -315,10 +322,10 @@ export default function EstoquePage() {
                                 <span className='text-muted-foreground'>N/A</span>
                             )}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right hidden md:table-cell">
                             {formatCurrency(product.price)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right hidden lg:table-cell">
                             {product.quantity > 0 ? formatCurrency(product.price * product.quantity) : 'N/A'}
                         </TableCell>
                         <TableCell className="text-right">

@@ -70,7 +70,7 @@ const BillingStatusBadge = ({ status }: { status: BillingStatus }) => {
     Atrasado: 'bg-red-100 text-red-800 border-red-200',
     Pendente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   };
-  return <Badge className={variants[status]}>{status}</Badge>;
+  return <Badge className={cn("whitespace-nowrap", variants[status])}>{status}</Badge>;
 };
 
 // --- VIEWS ---
@@ -86,68 +86,69 @@ const CustomerTable = ({
   onEdit: (customer: Customer) => void;
   onDelete: (customerId: string) => void;
 }) => (
-  <Table>
-    <TableHeader>
-      <TableRow>
-        <TableHead>Cliente</TableHead>
-        <TableHead>Status Financeiro</TableHead>
-        <TableHead>Status Relacionamento</TableHead>
-        <TableHead className="text-right">Última Compra</TableHead>
-        <TableHead className="text-right">Total Gasto</TableHead>
-        <TableHead>
-          <span className="sr-only">Ações</span>
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {customers.map((customer) => (
-        <TableRow key={customer.id} onClick={() => onViewDetails(customer)} className="cursor-pointer">
-          <TableCell>
-            <div className="flex items-center gap-3">
-              <Avatar className="h-9 w-9">
-                <AvatarImage src={customer.avatarUrl} alt={customer.name} />
-                <AvatarFallback>{customer.name.charAt(0)}</AvatarFallback>
-              </Avatar>
-              <div className="grid gap-0.5">
-                <div className="font-medium">{customer.name}</div>
-                <div className="text-xs text-muted-foreground">
-                  {customer.document}
+  <div className="overflow-x-auto">
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Cliente</TableHead>
+          <TableHead className="hidden md:table-cell">Status Financeiro</TableHead>
+          <TableHead className="hidden lg:table-cell">Relacionamento</TableHead>
+          <TableHead className="text-right hidden sm:table-cell">Total Gasto</TableHead>
+          <TableHead>
+            <span className="sr-only">Ações</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {customers.map((customer) => (
+          <TableRow key={customer.id} onClick={() => onViewDetails(customer)} className="cursor-pointer">
+            <TableCell>
+              <div className="flex items-center gap-3">
+                <Avatar className="h-9 w-9">
+                  <AvatarImage src={customer.avatarUrl} alt={customer.name} />
+                  <AvatarFallback>{customer.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div className="grid gap-0.5">
+                  <div className="font-medium">{customer.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {customer.document}
+                  </div>
+                   <div className="text-xs text-muted-foreground md:hidden">
+                    <BillingStatusBadge status={customer.billingStatus} />
+                  </div>
                 </div>
               </div>
-            </div>
-          </TableCell>
-          <TableCell>
-            <BillingStatusBadge status={customer.billingStatus} />
-          </TableCell>
-          <TableCell>{customer.relationshipStatus}</TableCell>
-          <TableCell className="text-right">
-            {formatDate(customer.lastPurchase)}
-          </TableCell>
-          <TableCell className="text-right">
-            {formatCurrency(customer.totalSpent)}
-          </TableCell>
-          <TableCell className="text-right">
-            <DropdownMenu onOpenChange={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => onViewDetails(customer)}>Ver Detalhes</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onEdit(customer)}>Editar</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-red-500" onClick={() => onDelete(customer.id)}>
-                  Excluir Cliente
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </TableCell>
-        </TableRow>
-      ))}
-    </TableBody>
-  </Table>
+            </TableCell>
+            <TableCell className="hidden md:table-cell">
+              <BillingStatusBadge status={customer.billingStatus} />
+            </TableCell>
+            <TableCell className="hidden lg:table-cell">{customer.relationshipStatus}</TableCell>
+            <TableCell className="text-right hidden sm:table-cell">
+              {formatCurrency(customer.totalSpent)}
+            </TableCell>
+            <TableCell className="text-right">
+              <DropdownMenu onOpenChange={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                  <DropdownMenuItem onClick={() => onViewDetails(customer)}>Ver Detalhes</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onEdit(customer)}>Editar</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="text-red-500" onClick={() => onDelete(customer.id)}>
+                    Excluir Cliente
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </div>
 );
 
 const CustomerKanban = ({

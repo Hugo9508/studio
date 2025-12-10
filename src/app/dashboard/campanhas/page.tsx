@@ -99,6 +99,13 @@ export default function CampanhasPage() {
           title: "Campanha em processamento!",
           description: `A campanha "${campaignToAdd.name}" foi enviada para o n8n.`,
         });
+
+        // SIMULAÇÃO: O n8n chama de volta após um tempo
+        console.log("-----------------------------------------------------")
+        console.log("PARA SIMULAR O CALLBACK DO N8N E ATUALIZAR O STATUS,")
+        console.log("chame a função 'window.simulateN8nCallback' no console do navegador.")
+        console.log("Ex: window.simulateN8nCallback({ campaign_id: '"+ campaignToAdd.id +"', status: 'Concluída', stats: { sent: "+ campaignToAdd.audience.length +", read: "+ Math.floor(campaignToAdd.audience.length * 0.8) +", failed: 0 } })")
+        console.log("-----------------------------------------------------")
         
     } catch (error: any) {
         console.error("Erro ao disparar webhook:", error);
@@ -113,39 +120,38 @@ export default function CampanhasPage() {
     }
   };
 
-  // Efeito para receber atualizações da API de callback
+  // Efeito para receber atualizações da API de callback (simulado)
   useEffect(() => {
-    // Em uma aplicação real, esta lógica seria substituída por WebSockets ou Server-Sent Events
-    // que seriam atualizados pelo backend quando o endpoint /api/n8n-callback é chamado.
-    // Para simular a atualização, vamos monitorar mudanças no console.
-    
-    const originalLog = console.log;
-    console.log = (...args) => {
-        if (typeof args[0] === 'string' && args[0].includes('[N8N-CALLBACK]')) {
-            const data = args[1];
-            setCampaigns(prevCampaigns => 
-                prevCampaigns.map(c => {
-                    if (c.id === data.campaign_id) {
-                        const newStats = { ...c.stats };
-                        if(data.stats?.sent) newStats.sent += data.stats.sent;
-                        if(data.stats?.read) newStats.read += data.stats.read;
-                        if(data.stats?.failed) newStats.failed += data.stats.failed;
+    // @ts-ignore
+    window.simulateN8nCallback = (data) => {
+       console.log('[N8N-CALLBACK] Simulação recebida para a Campanha:', data);
+        setCampaigns(prevCampaigns => 
+            prevCampaigns.map(c => {
+                if (c.id === data.campaign_id) {
+                    const newStats = { ...c.stats };
+                    if(data.stats?.sent) newStats.sent += data.stats.sent;
+                    if(data.stats?.read) newStats.read += data.stats.read;
+                    if(data.stats?.failed) newStats.failed += data.stats.failed;
 
-                        return {
-                            ...c,
-                            status: data.status || c.status,
-                            stats: newStats,
-                        };
-                    }
-                    return c;
-                })
-            );
-        }
-        originalLog.apply(console, args);
-    };
+                    // Garante que o total enviado não ultrapasse o total da audiência
+                    newStats.sent = Math.min(newStats.sent, newStats.total);
+                    newStats.failed = Math.min(newStats.failed, newStats.total - newStats.sent);
+
+
+                    return {
+                        ...c,
+                        status: data.status || c.status,
+                        stats: newStats,
+                    };
+                }
+                return c;
+            })
+        );
+    }
 
     return () => {
-        console.log = originalLog;
+      // @ts-ignore
+        delete window.simulateN8nCallback;
     };
   }, []);
 
@@ -199,63 +205,74 @@ export default function CampanhasPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome da Campanha</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Progresso</TableHead>
-                  <TableHead>Estatísticas (Lidos/Falhas)</TableHead>
-                  <TableHead className="text-right">Data</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {campaigns.length === 0 ? (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center">
-                      Nenhuma campanha criada ainda.
-                    </TableCell>
+                    <TableHead>Nome da Campanha</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="hidden md:table-cell">Progresso</TableHead>
+                    <TableHead className="hidden sm:table-cell">Estatísticas</TableHead>
+                    <TableHead className="text-right hidden sm:table-cell">Data</TableHead>
                   </TableRow>
-                ) : (
-                  campaigns.map((campaign) => {
-                    const progress =
-                      campaign.stats.total > 0
-                        ? ((campaign.stats.sent + campaign.stats.failed) / campaign.stats.total) * 100
-                        : 0;
-                    return (
-                      <TableRow key={campaign.id}>
-                        <TableCell className="font-medium">{campaign.name}</TableCell>
-                        <TableCell>
-                          <CampaignStatusBadge status={campaign.status} />
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            {(campaign.status === 'Processando' || campaign.status === 'Concluída') ? (
-                              <>
-                                <Progress value={progress} className="w-40" />
-                                <span className="text-xs text-muted-foreground">
-                                  {campaign.stats.sent + campaign.stats.failed}/{campaign.stats.total}
-                                </span>
-                              </>
-                            ) : (
-                               <span className="text-sm text-muted-foreground">
-                                {campaign.status === 'Agendada' ? `${campaign.stats.total} contatos` : (campaign.status === 'Falha' ? 'Falha no envio' : 'N/A')}
-                               </span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                            <span className='text-sm text-muted-foreground'>{campaign.stats.read} lidos / {campaign.stats.failed} falhas</span>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatDate(campaign.createdAt)}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {campaigns.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="h-24 text-center">
+                        Nenhuma campanha criada ainda.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    campaigns.map((campaign) => {
+                      const progress =
+                        campaign.stats.total > 0
+                          ? ((campaign.stats.sent + campaign.stats.failed) / campaign.stats.total) * 100
+                          : 0;
+                      return (
+                        <TableRow key={campaign.id}>
+                          <TableCell className="font-medium">
+                            <div className="flex flex-col">
+                              <span>{campaign.name}</span>
+                              <div className="text-xs text-muted-foreground sm:hidden">
+                                <span>{formatDate(campaign.createdAt)}</span>
+                                <span className="mx-1">·</span>
+                                <span>{campaign.stats.read} lidos / {campaign.stats.failed} falhas</span>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <CampaignStatusBadge status={campaign.status} />
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            <div className="flex items-center gap-3">
+                              {(campaign.status === 'Processando' || campaign.status === 'Concluída') ? (
+                                <>
+                                  <Progress value={progress} className="w-28" />
+                                  <span className="text-xs text-muted-foreground">
+                                    {campaign.stats.sent + campaign.stats.failed}/{campaign.stats.total}
+                                  </span>
+                                </>
+                              ) : (
+                                 <span className="text-sm text-muted-foreground">
+                                  {campaign.status === 'Agendada' ? `${campaign.stats.total} contatos` : (campaign.status === 'Falha' ? 'Falha no envio' : 'N/A')}
+                                 </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell">
+                              <span className='text-sm text-muted-foreground'>{campaign.stats.read} lidos / {campaign.stats.failed} falhas</span>
+                          </TableCell>
+                          <TableCell className="text-right hidden sm:table-cell">
+                            {formatDate(campaign.createdAt)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       </div>
