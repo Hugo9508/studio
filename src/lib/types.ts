@@ -1,6 +1,6 @@
 // This file can be used to store any shared types.
 
-export type CampaignStatus = 'Rascunho' | 'Agendada' | 'Processando' | 'Concluída' | 'Falha';
+export type CampaignStatus = 'Rascunho' | 'Agendada' | 'Processando' | 'Concluída' | 'Falha' | 'Pausada';
 
 export interface Campaign {
   id: string;
@@ -10,6 +10,7 @@ export interface Campaign {
     total: number;
     sent: number;
     read: number;
+    failed: number;
   };
   audience: {
     phone: string;

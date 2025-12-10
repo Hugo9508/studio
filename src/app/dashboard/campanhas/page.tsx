@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -24,6 +24,7 @@ import { Progress } from '@/components/ui/progress';
 import type { Campaign } from '@/lib/types';
 import { useN8n } from '@/hooks/use-n8n';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
 
 
 const formatDate = (dateString: string) => {
@@ -39,10 +40,15 @@ export default function CampanhasPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [isWizardOpen, setWizardOpen] = useState(false);
   const { campaignWebhookUrl } = useN8n();
+  const { toast } = useToast();
 
   const handleAddCampaign = async (newCampaignData: Omit<Campaign, 'id' | 'createdAt' | 'stats' | 'status'>) => {
     if (!campaignWebhookUrl) {
-      alert("Erro: A URL do webhook de campanha não está configurada.");
+      toast({
+        variant: 'destructive',
+        title: "URL do Webhook não configurada",
+        description: "Por favor, configure a URL do webhook de campanhas na página de integrações.",
+      });
       return;
     }
 
@@ -50,58 +56,98 @@ export default function CampanhasPage() {
       ...newCampaignData,
       id: `CAMP-${String(campaigns.length + 1).padStart(3, '0')}`,
       createdAt: new Date().toISOString(),
-      status: newCampaignData.scheduledAt ? 'Agendada' : 'Processando',
+      status: 'Processando',
       stats: {
         total: newCampaignData.audience.length,
         sent: 0,
         read: 0,
+        failed: 0,
       }
     };
     
     // Adiciona a campanha à UI imediatamente
     setCampaigns((prev) => [campaignToAdd, ...prev]);
-    setWizardOpen(false); // Fecha o wizard
+    setWizardOpen(false); 
 
-    // Se a campanha não for agendada, dispara o webhook
-    if (campaignToAdd.status === 'Processando') {
-        const n8nPayload = {
-            campaign_id: campaignToAdd.id,
-            config: {
-                instance: "SimplitERP",
-                min_delay: 5,
-                max_delay: 20
-            },
-            message: {
-                text: campaignToAdd.content.template,
-                media: campaignToAdd.content.mediaUrl
-            },
-            audience: campaignToAdd.audience
-        };
+    const n8nPayload = {
+        campaign_id: campaignToAdd.id,
+        config: {
+            instance: "SimplitERP",
+            min_delay: 5,
+            max_delay: 20
+        },
+        message: {
+            text: campaignToAdd.content.template,
+            media: campaignToAdd.content.mediaUrl
+        },
+        audience: campaignToAdd.audience
+    };
 
-        try {
-            const response = await fetch(campaignWebhookUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(n8nPayload),
-            });
+    try {
+        console.log('[Disparando Campanha] Enviando payload para n8n:', n8nPayload);
+        const response = await fetch(campaignWebhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(n8nPayload),
+        });
 
-            if (!response.ok) {
-                // Se a chamada falhar, atualiza o status na UI para "Falha"
-                throw new Error(`Falha no webhook: ${response.statusText}`);
-            }
-            // Se for sucesso, o n8n deve começar a processar.
-            // As estatísticas serão atualizadas por um webhook de callback do n8n no futuro.
-            
-        } catch (error) {
-            console.error("Erro ao disparar webhook:", error);
-            // Atualiza o status da campanha para 'Falha' na UI
-            setCampaigns(prev => prev.map(c => 
-                c.id === campaignToAdd.id ? {...c, status: 'Falha'} : c
-            ));
-            // Opcional: notificar o usuário com um toast
+        if (!response.ok) {
+            throw new Error(`Falha no webhook: ${response.statusText}`);
         }
+        
+        toast({
+          title: "Campanha em processamento!",
+          description: `A campanha "${campaignToAdd.name}" foi enviada para o n8n.`,
+        });
+        
+    } catch (error: any) {
+        console.error("Erro ao disparar webhook:", error);
+        setCampaigns(prev => prev.map(c => 
+            c.id === campaignToAdd.id ? {...c, status: 'Falha'} : c
+        ));
+        toast({
+          variant: 'destructive',
+          title: "Erro ao enviar campanha",
+          description: error.message || "Não foi possível conectar ao webhook do n8n.",
+        });
     }
   };
+
+  // Efeito para receber atualizações da API de callback
+  useEffect(() => {
+    // Em uma aplicação real, esta lógica seria substituída por WebSockets ou Server-Sent Events
+    // que seriam atualizados pelo backend quando o endpoint /api/n8n-callback é chamado.
+    // Para simular a atualização, vamos monitorar mudanças no console.
+    
+    const originalLog = console.log;
+    console.log = (...args) => {
+        if (typeof args[0] === 'string' && args[0].includes('[N8N-CALLBACK]')) {
+            const data = args[1];
+            setCampaigns(prevCampaigns => 
+                prevCampaigns.map(c => {
+                    if (c.id === data.campaign_id) {
+                        const newStats = { ...c.stats };
+                        if(data.stats?.sent) newStats.sent += data.stats.sent;
+                        if(data.stats?.read) newStats.read += data.stats.read;
+                        if(data.stats?.failed) newStats.failed += data.stats.failed;
+
+                        return {
+                            ...c,
+                            status: data.status || c.status,
+                            stats: newStats,
+                        };
+                    }
+                    return c;
+                })
+            );
+        }
+        originalLog.apply(console, args);
+    };
+
+    return () => {
+        console.log = originalLog;
+    };
+  }, []);
 
   return (
     <>
@@ -159,13 +205,14 @@ export default function CampanhasPage() {
                   <TableHead>Nome da Campanha</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Progresso</TableHead>
+                  <TableHead>Estatísticas (Lidos/Falhas)</TableHead>
                   <TableHead className="text-right">Data</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {campaigns.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
+                    <TableCell colSpan={5} className="h-24 text-center">
                       Nenhuma campanha criada ainda.
                     </TableCell>
                   </TableRow>
@@ -173,7 +220,7 @@ export default function CampanhasPage() {
                   campaigns.map((campaign) => {
                     const progress =
                       campaign.stats.total > 0
-                        ? (campaign.stats.sent / campaign.stats.total) * 100
+                        ? ((campaign.stats.sent + campaign.stats.failed) / campaign.stats.total) * 100
                         : 0;
                     return (
                       <TableRow key={campaign.id}>
@@ -183,11 +230,11 @@ export default function CampanhasPage() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            {campaign.status === 'Processando' || campaign.status === 'Concluída' ? (
+                            {(campaign.status === 'Processando' || campaign.status === 'Concluída') ? (
                               <>
                                 <Progress value={progress} className="w-40" />
                                 <span className="text-xs text-muted-foreground">
-                                  {campaign.stats.sent}/{campaign.stats.total}
+                                  {campaign.stats.sent + campaign.stats.failed}/{campaign.stats.total}
                                 </span>
                               </>
                             ) : (
@@ -196,6 +243,9 @@ export default function CampanhasPage() {
                                </span>
                             )}
                           </div>
+                        </TableCell>
+                        <TableCell>
+                            <span className='text-sm text-muted-foreground'>{campaign.stats.read} lidos / {campaign.stats.failed} falhas</span>
                         </TableCell>
                         <TableCell className="text-right">
                           {formatDate(campaign.createdAt)}
