@@ -24,6 +24,7 @@ import {
   BotMessageSquare,
   Users,
   Truck,
+  Send,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import Link from 'next/link';
@@ -31,11 +32,12 @@ import { useSidebar } from '@/components/ui/sidebar';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { href: '/dashboard/clientes', icon: Users, label: 'Clientes' },
+  { href: '/dashboard/fornecedores', icon: Truck, label: 'Fornecedores' },
+  { href: '/dashboard/campanhas', icon: Send, label: 'Campanhas' },
   { href: '/dashboard/financeiro', icon: CircleDollarSign, label: 'Financeiro' },
   { href: '/dashboard/fiscal', icon: FileText, label: 'Fiscal' },
   { href: '/dashboard/estoque', icon: Warehouse, label: 'Estoque' },
-  { href: '/dashboard/clientes', icon: Users, label: 'Clientes' },
-  { href: '/dashboard/fornecedores', icon: Truck, label: 'Fornecedores' },
   { href: '/dashboard/integracoes', icon: Plug, label: 'Integrações' },
   {
     href: '/dashboard/cash-flow',
@@ -62,8 +64,9 @@ export function AppSidebar() {
         <SidebarMenu>
           {navItems.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <Link href={item.href} asChild>
+              <Link href={item.href} passHref legacyBehavior>
                 <SidebarMenuButton
+                  as="a"
                   isActive={
                     pathname.startsWith(item.href) &&
                     (item.href !== '/dashboard' || pathname === '/dashboard')
