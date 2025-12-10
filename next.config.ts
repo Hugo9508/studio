@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -30,6 +31,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  env: {
+    N8N_CALLBACK_SECRET: process.env.N8N_CALLBACK_SECRET,
+  }
 };
 
 export default nextConfig;
