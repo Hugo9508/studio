@@ -49,7 +49,13 @@ const navItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { open } = useSidebar();
+  const { open, setOpenMobile, isMobile } = useSidebar();
+  
+  const handleLinkClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
 
   return (
     <Sidebar>
@@ -64,7 +70,7 @@ export function AppSidebar() {
         <SidebarMenu>
           {navItems.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <Link href={item.href}>
+              <Link href={item.href} onClick={handleLinkClick}>
                 <SidebarMenuButton
                   isActive={
                     pathname.startsWith(item.href) &&
