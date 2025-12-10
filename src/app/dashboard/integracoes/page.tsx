@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { EvolutionApiDialog } from '@/components/dashboard/integracoes/evolution-api-dialog';
 import { N8nDialog } from '@/components/dashboard/integracoes/n8n-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { Label } from '@/components/ui/label';
 
 
 const otherIntegrations = [
@@ -122,7 +123,7 @@ export default function IntegracoesPage() {
   const { toast } = useToast();
 
   const callbackUrl = typeof window !== 'undefined' ? `${window.location.origin}/api/n8n-callback` : '';
-  const callbackSecret = process.env.NEXT_PUBLIC_N8N_CALLBACK_SECRET || 'secret-simplit-erp-7c6a9b4d';
+  const callbackSecret = process.env.N8N_CALLBACK_SECRET || 'secret-simplit-erp-7c6a9b4d';
   
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
