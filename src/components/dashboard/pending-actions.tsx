@@ -1,10 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, FileWarning, Truck } from "lucide-react";
+import { AlertTriangle, FileWarning, Truck } from "lucide-react";
 
 const actions = [
   {
-    icon: AlertCircle,
+    icon: AlertTriangle,
     title: "5 Contas a Pagar Vencendo Hoje",
     description: "Evite multas e juros.",
     cta: "Ver Contas",
