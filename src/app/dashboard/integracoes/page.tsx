@@ -19,9 +19,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { CheckCircle2, AlertTriangle, XCircle, Settings } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, XCircle, Settings, Rss } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { EvolutionApiDialog } from '@/components/dashboard/integracoes/evolution-api-dialog';
+import { N8nDialog } from '@/components/dashboard/integracoes/n8n-dialog';
 
 const otherIntegrations = [
   {
@@ -103,6 +104,7 @@ const LogStatusBadge = ({ status }: { status: string }) => {
 
 export default function IntegracoesPage() {
   const [isEvolutionDialogOpen, setEvolutionDialogOpen] = useState(false);
+  const [isN8nDialogOpen, setN8nDialogOpen] = useState(false);
   const [isEvolutionConnected, setEvolutionConnected] = useState(true);
 
   return (
@@ -112,6 +114,10 @@ export default function IntegracoesPage() {
         onOpenChange={setEvolutionDialogOpen} 
         isConnected={isEvolutionConnected}
         setConnected={setEvolutionConnected}
+      />
+      <N8nDialog
+        isOpen={isN8nDialogOpen}
+        onOpenChange={setN8nDialogOpen}
       />
       <div className="flex flex-col gap-8">
         <h1 className="text-3xl font-bold font-headline tracking-tight">
@@ -148,6 +154,29 @@ export default function IntegracoesPage() {
                     <Button variant="outline" size="sm" className="ml-auto" onClick={() => setEvolutionDialogOpen(true)}>
                         <Settings className="mr-2 h-4 w-4" />
                         Configurar
+                    </Button>
+                </CardFooter>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <div className="flex items-start justify-between">
+                        <CardTitle>n8n - Automações</CardTitle>
+                        <Rss className="h-5 w-5 text-purple-500" />
+                    </div>
+                    <CardDescription className="pt-2">
+                       Gerencie seus webhooks para conectar o Simplit ERP a centenas de outros serviços.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm text-muted-foreground">
+                        Webhooks ativos: <span className="font-semibold text-foreground">3</span>
+                    </p>
+                </CardContent>
+                <CardFooter>
+                    <Button variant="outline" size="sm" className="ml-auto" onClick={() => setN8nDialogOpen(true)}>
+                        <Settings className="mr-2 h-4 w-4" />
+                        Gerenciar Webhooks
                     </Button>
                 </CardFooter>
             </Card>
