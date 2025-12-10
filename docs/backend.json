@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "customer": {
+      "title": "Customer",
+      "description": "Represents a customer in the system.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the customer." },
+        "name": { "type": "string", "description": "Name of the customer." },
+        "email": { "type": "string", "format": "email", "description": "Email address of the customer." },
+        "phone": { "type": "string", "description": "Phone number of the customer." },
+        "document": { "type": "string", "description": "CNPJ/CPF of the customer." },
+        "avatarUrl": { "type": "string", "format": "uri", "description": "URL of the customer's avatar." },
+        "totalSpent": { "type": "number", "description": "Total amount spent by the customer." },
+        "lastPurchase": { "type": "string", "format": "date-time", "description": "Date of the last purchase." },
+        "billingStatus": { "type": "string", "enum": ["Em dia", "Atrasado", "Pendente"], "description": "Billing status of the customer." },
+        "relationshipStatus": { "type": "string", "enum": ["Novo Lead", "Cliente Ativo", "Cliente Inativo", "Negociação"], "description": "Relationship status with the customer." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "document"]
+    },
+    "customerNote": {
+      "title": "Customer Note",
+      "description": "A note or activity related to a customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "text", "createdAt"]
+    },
+    "campaign": {
+      "title": "Campaign",
+      "description": "A marketing campaign.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "type": "string", "enum": ["Rascunho", "Agendada", "Processando", "Concluída", "Falha", "Pausada"] },
+        "contentTemplate": { "type": "string" },
+        "contentMediaUrl": { "type": "string", "format": "uri" },
+        "scheduledAt": { "type": "string", "format": "date-time" },
+        "statsTotal": { "type": "integer" },
+        "statsSent": { "type": "integer" },
+        "statsRead": { "type": "integer" },
+        "statsFailed": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "status", "contentTemplate"]
+    },
+    "product": {
+      "title": "Product",
+      "description": "A product or service in the inventory.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "quantity": { "type": "integer" },
+        "lowStockThreshold": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "price", "quantity"]
+    },
+    "supplier": {
+      "title": "Supplier",
+      "description": "A supplier of products or services.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "document": { "type": "string" },
+        "avgPaymentTerm": { "type": "integer" },
+        "paymentStatus": { "type": "string", "enum": ["Em dia", "Atrasado", "Negociando"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "document"]
+    }
+  },
+  "auth": {
+    "providers": ["anonymous"]
+  },
+  "firestore": {
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/customer" },
+      "description": "Stores individual customer documents."
+    },
+    "/customers/{customerId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/customerNote" },
+      "description": "Stores notes for a specific customer."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/product" },
+      "description": "Stores individual product documents."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/supplier" },
+      "description": "Stores individual supplier documents."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/campaign" },
+      "description": "Stores individual marketing campaign documents."
+    }
+  }
+}
