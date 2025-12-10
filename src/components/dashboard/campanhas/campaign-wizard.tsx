@@ -13,17 +13,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, ArrowRight, Bot, Send, Users, MessageSquare, Calendar } from 'lucide-react';
-import { Progress } from '@/components/ui/progress';
+import { ArrowLeft, ArrowRight, Send, Users, MessageSquare } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { initialCustomers, type Customer } from '@/lib/mock-data/customers';
-import type { Campaign } from '@/app/dashboard/campanhas/page';
+import type { Campaign } from '@/lib/types';
 
 interface CampaignWizardProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSave: (campaign: Omit<Campaign, 'id' | 'createdAt'>) => void;
+  onSave: (campaign: Omit<Campaign, 'id' | 'createdAt' | 'stats' | 'status'>) => void;
 }
 
 type WizardStep = 'audience' | 'compose' | 'review';
@@ -86,14 +85,15 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
   };
 
   const handleSaveCampaign = () => {
-    const newCampaign: Omit<Campaign, 'id' | 'createdAt'> = {
+    const audience = selectedCustomers.map(c => ({ phone: c.phone, vars: { name: c.name.split(' ')[0] } }));
+
+    const newCampaign: Omit<Campaign, 'id' | 'createdAt' | 'stats' | 'status'> = {
       name: campaignName,
-      status: sendOption === 'now' ? 'Processando' : 'Agendada',
-      stats: {
-        total: selectedCustomers.length,
-        sent: 0,
-        read: 0,
-      }
+      audience: audience,
+      content: {
+        template: message,
+      },
+      scheduledAt: sendOption === 'schedule' ? scheduledAt : undefined,
     };
     onSave(newCampaign);
     handleClose(false);
@@ -141,7 +141,7 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
                           />
                           <div className="grid gap-0.5">
                             <Label htmlFor={`customer-${customer.id}`} className="font-normal">{customer.name}</Label>
-                            <span className="text-xs text-muted-foreground">{customer.email}</span>
+                            <span className="text-xs text-muted-foreground">{customer.phone} - {customer.email}</span>
                           </div>
                         </div>
                       ))}
@@ -174,15 +174,19 @@ export function CampaignWizard({ isOpen, onOpenChange, onSave }: CampaignWizardP
                         <p className="text-sm font-medium mb-2">Variáveis disponíveis</p>
                         <div className="flex flex-wrap gap-2">
                             <Button variant="outline" size="sm" onClick={() => setMessage(m => m + '{{name}}')}>&#123;&#123;name&#125;&#125;</Button>
-                            <Button variant="outline" size="sm" onClick={() => setMessage(m => m + '{{email}}')}>&#123;&#123;email&#125;&#125;</Button>
                         </div>
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Mídia (Opcional)</Label>
+                        <Input type="file" />
+                         <p className="text-xs text-muted-foreground">Anexe uma imagem, áudio ou PDF.</p>
                     </div>
                 </div>
                 {/* Preview */}
                 <div className="rounded-lg bg-muted p-4 space-y-4">
                     <p className="text-sm font-semibold">Preview (WhatsApp)</p>
                     <div className="bg-white rounded-lg p-3 text-sm shadow-sm max-w-sm ml-auto text-black">
-                        {message.replace('{{name}}', selectedCustomers[0]?.name || 'Cliente')}
+                        {message.replace('{{name}}', selectedCustomers[0]?.name.split(' ')[0] || 'Cliente')}
                     </div>
                 </div>
             </div>

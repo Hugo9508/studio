@@ -21,44 +21,8 @@ import { PlusCircle } from 'lucide-react';
 import { CampaignWizard } from '@/components/dashboard/campanhas/campaign-wizard';
 import { CampaignStatusBadge } from '@/components/dashboard/campanhas/campaign-status-badge';
 import { Progress } from '@/components/ui/progress';
+import type { Campaign } from '@/lib/types';
 
-export type CampaignStatus = 'Concluída' | 'Processando' | 'Agendada' | 'Falha';
-
-export interface Campaign {
-  id: string;
-  name: string;
-  status: CampaignStatus;
-  stats: {
-    total: number;
-    sent: number;
-    read: number;
-  };
-  createdAt: string;
-}
-
-const initialCampaigns: Campaign[] = [
-  {
-    id: 'CAMP-001',
-    name: 'Promoção Dia dos Pais',
-    status: 'Concluída',
-    stats: { total: 150, sent: 150, read: 85 },
-    createdAt: '2024-07-20T10:00:00Z',
-  },
-  {
-    id: 'CAMP-002',
-    name: 'Lançamento Coleção Verão',
-    status: 'Processando',
-    stats: { total: 342, sent: 120, read: 40 },
-    createdAt: '2024-07-28T14:00:00Z',
-  },
-  {
-    id: 'CAMP-003',
-    name: 'Lembrete de Vencimentos',
-    status: 'Agendada',
-    stats: { total: 58, sent: 0, read: 0 },
-    createdAt: '2024-07-29T09:00:00Z',
-  },
-];
 
 const formatDate = (dateString: string) => {
   if (!dateString) return 'N/A';
@@ -70,16 +34,47 @@ const formatDate = (dateString: string) => {
 };
 
 export default function CampanhasPage() {
-  const [campaigns, setCampaigns] = useState<Campaign[]>(initialCampaigns);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [isWizardOpen, setWizardOpen] = useState(false);
 
-  const handleAddCampaign = (newCampaign: Omit<Campaign, 'id' | 'createdAt'>) => {
+  const handleAddCampaign = (newCampaignData: Omit<Campaign, 'id' | 'createdAt' | 'stats' | 'status'>) => {
+    
+    // Simulate backend processing
     const campaignToAdd: Campaign = {
-      ...newCampaign,
+      ...newCampaignData,
       id: `CAMP-${String(campaigns.length + 1).padStart(3, '0')}`,
       createdAt: new Date().toISOString(),
+      status: newCampaignData.scheduledAt ? 'Agendada' : 'Processando',
+      stats: {
+        total: newCampaignData.audience.length,
+        sent: 0,
+        read: 0,
+      }
     };
+
     setCampaigns((prev) => [campaignToAdd, ...prev]);
+
+    // Simulate n8n processing queue for non-scheduled campaigns
+    if (!campaignToAdd.scheduledAt) {
+      const interval = setInterval(() => {
+        setCampaigns(prev => prev.map(c => {
+          if (c.id === campaignToAdd.id && c.stats.sent < c.stats.total) {
+            const newSent = c.stats.sent + Math.floor(Math.random() * (c.stats.total / 10)) + 1;
+            const sent = Math.min(newSent, c.stats.total);
+            const read = Math.floor(sent * (Math.random() * (0.8 - 0.3) + 0.3)); // Simulate 30-80% read rate
+
+            return {
+              ...c,
+              stats: { ...c.stats, sent, read },
+              status: sent === c.stats.total ? 'Concluída' : 'Processando',
+            };
+          }
+          return c;
+        }));
+      }, 2000);
+
+      setTimeout(() => clearInterval(interval), 2000 * 15);
+    }
   };
 
   return (
@@ -121,39 +116,47 @@ export default function CampanhasPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {campaigns.map((campaign) => {
-                  const progress =
-                    campaign.stats.total > 0
-                      ? (campaign.stats.sent / campaign.stats.total) * 100
-                      : 0;
-                  return (
-                    <TableRow key={campaign.id}>
-                      <TableCell className="font-medium">{campaign.name}</TableCell>
-                      <TableCell>
-                        <CampaignStatusBadge status={campaign.status} />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          {campaign.status === 'Processando' ? (
-                            <>
-                              <Progress value={progress} className="w-40" />
-                              <span className="text-xs text-muted-foreground">
-                                {campaign.stats.sent}/{campaign.stats.total}
-                              </span>
-                            </>
-                          ) : (
-                            <span className="text-sm text-muted-foreground">
-                              {campaign.stats.sent} Enviados | {campaign.stats.read} Lidos
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {formatDate(campaign.createdAt)}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                {campaigns.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="h-24 text-center">
+                      Nenhuma campanha criada ainda.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  campaigns.map((campaign) => {
+                    const progress =
+                      campaign.stats.total > 0
+                        ? (campaign.stats.sent / campaign.stats.total) * 100
+                        : 0;
+                    return (
+                      <TableRow key={campaign.id}>
+                        <TableCell className="font-medium">{campaign.name}</TableCell>
+                        <TableCell>
+                          <CampaignStatusBadge status={campaign.status} />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            {campaign.status === 'Processando' ? (
+                              <>
+                                <Progress value={progress} className="w-40" />
+                                <span className="text-xs text-muted-foreground">
+                                  {campaign.stats.sent}/{campaign.stats.total}
+                                </span>
+                              </>
+                            ) : (
+                               <span className="text-sm text-muted-foreground">
+                                {campaign.status === 'Agendada' ? `${campaign.stats.total} contatos` : `${campaign.stats.sent} Enviados | ${campaign.stats.read} Lidos`}
+                               </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {formatDate(campaign.createdAt)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
               </TableBody>
             </Table>
           </CardContent>
