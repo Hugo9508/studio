@@ -286,7 +286,7 @@ export default function ClientesPage() {
     }
   };
 
-  const handleAddCustomer = async (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'>) => {
+  const handleAddCustomer = async (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes' | 'createdAt'>) => {
     const newCustomer: Omit<Customer, 'id'> = {
       ...newCustomerData,
       totalSpent: 0,
@@ -449,3 +449,5 @@ export default function ClientesPage() {
     </>
   );
 }
+
+    
