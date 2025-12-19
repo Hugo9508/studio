@@ -7,7 +7,7 @@ import { FirebaseClientProvider } from "@/firebase/client-provider";
 import { FirebaseAuth } from "@/firebase/auth/provider";
 
 export const metadata: Metadata = {
-  title: "Simplit ERP",
+  title: "ERP-NEV",
   description: "Gestão Sem Ruído para PMEs",
 };
 
