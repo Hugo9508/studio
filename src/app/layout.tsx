@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { N8nProvider } from "@/hooks/use-n8n";
 import { FirebaseClientProvider } from "@/firebase/client-provider";
+import { FirebaseAuth } from "@/firebase/auth/provider";
 
 export const metadata: Metadata = {
   title: "Simplit ERP",
@@ -27,12 +28,14 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>
-          <N8nProvider>
-              <SidebarProvider>
-              {children}
-              </SidebarProvider>
-              <Toaster />
-          </N8nProvider>
+          <FirebaseAuth>
+            <N8nProvider>
+                <SidebarProvider>
+                {children}
+                </SidebarProvider>
+                <Toaster />
+            </N8nProvider>
+          </FirebaseAuth>
         </FirebaseClientProvider>
       </body>
     </html>
