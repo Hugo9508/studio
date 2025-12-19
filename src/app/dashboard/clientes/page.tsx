@@ -40,7 +40,9 @@ import { cn } from '@/lib/utils';
 import { AddCustomerDialog } from '@/components/dashboard/clientes/add-customer-dialog';
 import { Customer360Modal } from '@/components/dashboard/clientes/customer-360-modal';
 import type { Customer, Note, RelationshipStatus, BillingStatus } from '@/lib/mock-data/customers';
-import { initialCustomers } from '@/lib/mock-data/customers';
+import { useFirestore, useCollection } from '@/firebase';
+import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
 // --- DATA STRUCTURES & MOCK DATA ---
 
@@ -59,7 +61,7 @@ export const formatCurrency = (value: number) =>
     currency: 'BRL',
   }).format(value);
 
-export const formatDate = (dateString: string) => {
+export const formatDate = (dateString: string | undefined) => {
   if (!dateString) return 'N/A';
   return new Date(dateString).toLocaleDateString('pt-BR');
 };
@@ -248,7 +250,13 @@ const CustomerKanban = ({
 // --- MAIN PAGE COMPONENT ---
 
 export default function ClientesPage() {
-  const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const customersCollection = collection(firestore, 'customers');
+  const [snapshot, loading, error] = useCollection(customersCollection);
+  
+  const customers: Customer[] = snapshot ? snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Customer)) : [];
+
   const [view, setView] = useState<'list' | 'kanban'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -264,48 +272,68 @@ export default function ClientesPage() {
     setSelectedCustomer(customer);
   };
   
-  const handleDrop = (customerId: string, newStatus: RelationshipStatus) => {
-    setCustomers((prevCustomers) =>
-      prevCustomers.map((c) =>
-        c.id === customerId ? { ...c, relationshipStatus: newStatus } : c
-      )
-    );
+  const handleDrop = async (customerId: string, newStatus: RelationshipStatus) => {
+    const customerDoc = doc(firestore, 'customers', customerId);
+    try {
+      await updateDoc(customerDoc, { relationshipStatus: newStatus });
+    } catch(e) {
+      console.error("Error updating customer status: ", e);
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao mover cliente',
+        description: 'Não foi possível atualizar o status do cliente.'
+      })
+    }
   };
 
-  const handleAddCustomer = (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'>) => {
-    const newCustomer: Customer = {
-      id: `CUST-${String(customers.length + 1).padStart(3, '0')}`,
+  const handleAddCustomer = async (newCustomerData: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'>) => {
+    const newCustomer: Omit<Customer, 'id'> = {
+      ...newCustomerData,
       totalSpent: 0,
       lastPurchase: '',
       billingStatus: 'Pendente',
       notes: [],
-      ...newCustomerData,
+      createdAt: serverTimestamp(),
     };
-    setCustomers(current => [newCustomer, ...current]);
+    try {
+      await addDoc(customersCollection, newCustomer);
+      toast({
+        title: 'Cliente adicionado!',
+        description: `${newCustomer.name} foi cadastrado com sucesso.`
+      })
+    } catch(e) {
+      console.error("Error adding customer: ", e);
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao adicionar cliente',
+        description: 'Não foi possível cadastrar o novo cliente.'
+      })
+    }
   };
   
-  const handleAddNote = (customerId: string, noteText: string) => {
+  const handleAddNote = async (customerId: string, noteText: string) => {
+    if (!selectedCustomer) return;
+
     const newNote: Note = {
       id: `NOTE-${Date.now()}`,
       date: new Date().toISOString(),
       text: noteText,
     };
+    
+    const customerDoc = doc(firestore, 'customers', customerId);
+    const updatedNotes = [newNote, ...(selectedCustomer.notes || [])];
 
-    const updateCustomer = (prevCustomer: Customer | null) => {
-      if (!prevCustomer) return null;
-      return {
-        ...prevCustomer,
-        notes: [newNote, ...prevCustomer.notes],
-      };
-    };
-
-    setCustomers(prevCustomers => 
-      prevCustomers.map(c => 
-        c.id === customerId ? updateCustomer(c) as Customer : c
-      )
-    );
-
-    setSelectedCustomer(prev => updateCustomer(prev));
+    try {
+      await updateDoc(customerDoc, { notes: updatedNotes });
+      setSelectedCustomer(prev => prev ? { ...prev, notes: updatedNotes } : null);
+    } catch (e) {
+      console.error("Error adding note: ", e);
+      toast({
+        variant: 'destructive',
+        title: 'Erro ao adicionar nota',
+        description: 'Não foi possível salvar a nova nota.'
+      })
+    }
   };
   
   const handleEditCustomer = (customer: Customer) => {
@@ -313,9 +341,22 @@ export default function ClientesPage() {
     alert(`Editar cliente: ${customer.name}`);
   };
 
-  const handleDeleteCustomer = (customerId: string) => {
-    if (window.confirm('Tem certeza que deseja excluir este cliente?')) {
-        setCustomers(prev => prev.filter(c => c.id !== customerId));
+  const handleDeleteCustomer = async (customerId: string) => {
+    if (window.confirm('Tem certeza que deseja excluir este cliente? Esta ação não pode ser desfeita.')) {
+        try {
+          await deleteDoc(doc(firestore, 'customers', customerId));
+          toast({
+            title: 'Cliente excluído!',
+            description: 'O cliente foi removido do banco de dados.'
+          })
+        } catch (e) {
+          console.error("Error deleting customer: ", e);
+          toast({
+            variant: 'destructive',
+            title: 'Erro ao excluir',
+            description: 'Não foi possível excluir o cliente.'
+          })
+        }
     }
   };
 
@@ -383,14 +424,17 @@ export default function ClientesPage() {
             </div>
           </CardHeader>
           <CardContent>
-            {view === 'list' ? (
+            {loading && <p>Carregando clientes...</p>}
+            {error && <p className="text-red-500">Erro ao carregar clientes: {error.message}</p>}
+            {!loading && !error && view === 'list' ? (
               <CustomerTable 
                 customers={filteredCustomers} 
                 onViewDetails={handleViewDetails}
                 onEdit={handleEditCustomer}
                 onDelete={handleDeleteCustomer}
               />
-            ) : (
+            ) : null}
+            {!loading && !error && view === 'kanban' ? (
               <CustomerKanban 
                 customers={filteredCustomers} 
                 onViewDetails={handleViewDetails} 
@@ -398,7 +442,7 @@ export default function ClientesPage() {
                 onEdit={handleEditCustomer}
                 onDelete={handleDeleteCustomer}
               />
-            )}
+            ) : null}
           </CardContent>
         </Card>
       </div>

@@ -1,3 +1,5 @@
+import type { Timestamp } from 'firebase/firestore';
+
 export type BillingStatus = 'Em dia' | 'Atrasado' | 'Pendente';
 export type RelationshipStatus =
   | 'Novo Lead'
@@ -23,6 +25,7 @@ export interface Customer {
   billingStatus: BillingStatus;
   relationshipStatus: RelationshipStatus;
   notes: Note[];
+  createdAt?: Timestamp;
 }
 
 export const initialCustomers: Customer[] = [

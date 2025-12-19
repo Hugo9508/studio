@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { Customer } from '@/app/dashboard/clientes/page';
+import type { Customer } from '@/lib/mock-data/customers';
 import { Textarea } from '@/components/ui/textarea';
 
 type RelationshipStatus = Customer['relationshipStatus'];
@@ -27,7 +27,7 @@ type RelationshipStatus = Customer['relationshipStatus'];
 interface AddCustomerDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onAddCustomer: (customer: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes'> & { initialNote?: string }) => void;
+  onAddCustomer: (customer: Omit<Customer, 'id' | 'totalSpent' | 'lastPurchase' | 'billingStatus' | 'notes' | 'createdAt'> & { initialNote?: string }) => void;
 }
 
 export function AddCustomerDialog({ isOpen, onOpenChange, onAddCustomer }: AddCustomerDialogProps) {
