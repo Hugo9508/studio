@@ -15,11 +15,11 @@
  */
 
 export const firebaseConfig = {
-  // TODO: Replace with your Firebase configuration.
-  apiKey: 'PASTE_YOUR_API_KEY_HERE',
-  authDomain: 'PASTE_YOUR_AUTH_DOMAIN_HERE',
-  projectId: 'PASTE_YOUR_PROJECT_ID_HERE',
-  storageBucket: 'PASTE_YOUR_STORAGE_BUCKET_HERE',
-  messagingSenderId: 'PASTE_YOUR_MESSAGING_SENDER_ID_HERE',
-  appId: 'PASTE_YOUR_APP_ID_HERE',
+  apiKey: "AIzaSyA3-Bh-pGDfZODlSdFW-0-w6mMTzs5Ztps",
+  authDomain: "axion380-9ce14.firebaseapp.com",
+  projectId: "axion380-9ce14",
+  storageBucket: "axion380-9ce14.firebasestorage.app",
+  messagingSenderId: "1024968490080",
+  appId: "1:1024968490080:web:40a34098644aa1d21b9705",
+  measurementId: "G-PV9RR8L002"
 };
